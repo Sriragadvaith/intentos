@@ -1,5 +1,9 @@
 # IntentOS · Project Monolith frontend
 
+## Omega Phase II
+
+The reusable [feature explorer](src/components/omega/feature-explorer.tsx) adds a physical console and technical pathway explanation to Execution, Self-Healing and Docs. Play, pause, replay, forward and backward controls change only the explanatory sequence. The command example is labeled conceptual because there is no connected free-form command prompt in this checkout. Execution and healing display current run counts from the local API when available. The underlying forms, logs and documentation remain accessible. The written Phase II brief was available, but the two referenced videos were not attached for direct visual comparison.
+
 11 December 2026 · Branch `cinematic-frontend`
 
 ## Design and architecture

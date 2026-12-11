@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Dashboard } from "../dashboard";
 import { IntentCore } from "../intent-core";
 import { SectionExtras } from "../section-extras";
+import { FeatureExplorer } from "@/components/omega/feature-explorer";
 
 const sections: Record<string, { number: string; title: string; lead: string; tone: string }> = {
   dashboard: { number: "01", title: "Command Center", lead: "One place to observe, prepare, approve and verify local automation.", tone: "core" },
@@ -36,6 +37,9 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       </div>
     </header>
     <div className="operation-content">
+      {section === "execution" && <FeatureExplorer initial="execution" live />}
+      {section === "self-healing" && <FeatureExplorer initial="healing" live />}
+      {section === "docs" && <FeatureExplorer initial="docs" />}
       {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system"].includes(section) && <Dashboard section={section} />}
       <SectionExtras section={section} />
     </div>

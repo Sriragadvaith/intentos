@@ -1,5 +1,9 @@
 # IntentOS development status
 
+## Omega Phase II feature explanations
+
+The `omega-phase-2` branch adds a reusable feature explorer to Execution, Self-Healing and Docs. It presents an original modeled console surface with curved glass styling, scan lines, staged pathways and interactive playback. The command recognition example is labeled illustrative because this checkout has no connected free-form command prompt. Execution and healing views show actual run counts from the local API when a run exists. Existing operational controls remain below the explanations. TypeScript, production build and 28 unit tests passed. The focused Playwright explorer interaction test passed. The full integration suite is running. Neither referenced video was available among the attached files, so visual comparison against footage remains unverified.
+
 Technical lead: Advaith · Branch: `cortex-backend` (from `cinematic-frontend`)
 
 ## Project Cortex Universal & Project Omega verification

@@ -157,6 +157,22 @@ test("CSV and workflow selections survive dedicated route navigation", async ({ 
   await expect(page.getByLabel("Full name source")).toHaveValue("csv:name");
 });
 
+test("feature explorer controls explain without submitting a run", async ({ page }) => {
+  await page.goto("/self-healing");
+  const scene = page.getByRole("region", { name: "Interactive feature explanation" });
+  await expect(scene.getByRole("heading", { name: "Selector recovery" })).toBeVisible();
+  await scene.getByRole("button", { name: "Next stage" }).click();
+  await expect(scene.getByText("Current stage · Inspect safe controls")).toBeVisible();
+  await scene.getByRole("button", { name: "Intent recognition" }).click();
+  await expect(scene.getByText("Concept illustration.", { exact: false })).toBeVisible();
+  await scene.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(scene.getByRole("button", { name: "Pause" })).toBeVisible();
+  await scene.getByRole("button", { name: "Pause" }).click();
+  await scene.getByRole("button", { name: "Replay" }).click();
+  await expect(scene.getByText("Current stage · Observe command")).toBeVisible();
+  await page.screenshot({ path: ".test-data/omega-feature-explorer.png", animations: "disabled" });
+});
+
 test("file errors clear stale data and keep untrusted excerpts out of alerts", async ({ page }) => {
   await page.goto("/dashboard");
   await page.getByLabel("Import extension JSON").setInputFiles({
