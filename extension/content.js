@@ -5,13 +5,18 @@
     inventory: { sku: "text", product: "text", quantity: "number", category: "select", warehouse: "select" },
   };
   const fieldId = /^[A-Za-z][A-Za-z0-9_-]{0,79}$/;
-  const privateField = /password|passcode|passwd|secret|token|otp|credential|api[ _-]?key|auth[ _-]?code|one[ _-]?time/i;
-  const privateValue = /\bBearer\s+\S+|\b(?:sk|pk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}|\bAKIA[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
-  const highEntropy = /^[A-Za-z0-9_+/=-]{32,}$/;
-  const clean = (value) => value.replace(/\s+/g, " ").trim();
-  const isSecret = (value) => privateValue.test(value) || highEntropy.test(value);
+  const privateField = /password|passcode|passwd|secret|token|otp|credential|api[ _-]?key|auth[ _-]?code|one[ _-]?time|(?:current|new)[ _-]?password/i;
+  const privateValue = /\bBearer\s+\S+|\bBasic\s+[A-Za-z0-9+/=]{12,}|\b(?:password|passcode|api[ _-]?key|(?:access|refresh|id)[ _-]?token|client[ _-]?secret)\s*[:=]\s*\S+|\b(?:sk|pk|ghp|github_pat|xox[baprs])[-_][A-Za-z0-9_-]{8,}|\bv1\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|\bAKIA[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b|-----BEGIN [A-Z ]*PRIVATE KEY-----/i;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const highEntropy = /^(?:(?=.*[a-z])(?=.*[A-Z])(?=.*\d)|(?=.*[+/=]))[A-Za-z0-9_+/=-]{32,}$/;
+  const clean = (value) => value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  const isSecret = (value) => {
+    const trimmed = value.trim();
+    return Boolean(trimmed) && (privateValue.test(trimmed) || (!uuidPattern.test(trimmed) && highEntropy.test(trimmed)));
+  };
   const send = (message) => chrome.runtime.sendMessage({ kind: "record", ...message }).catch(() => {});
   let lastFormClick;
+  let edited = new WeakSet();
 
   function describe(element) {
     const activePortal = portal[location.pathname];
@@ -26,21 +31,27 @@
     const fromId = element.getAttribute("aria-labelledby")?.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
     const name = clean(fromId || element.getAttribute("aria-label") || label || (submit ? element.textContent : ""));
     if (!name || privateField.test([element.id, element.name, element.autocomplete, name, label].join(" "))
-      || isSecret(name) || (label && isSecret(label))) return null;
+      || isSecret(element.id) || isSecret(name) || (label && isSecret(label))) return null;
     const role = { select: "combobox", submit: "button", number: "spinbutton", text: "textbox", email: "textbox" }[type];
     return { id: element.id, tag, field, type, role, name: name.slice(0, 120), ...(label ? { label: label.slice(0, 120) } : {}) };
   }
 
   function capture(element) {
+    if (!edited.delete(element)) return;
     const target = describe(element);
     if (!target || target.type === "submit") {
-      if (fieldId.test(element.id) && element.hasAttribute("data-intentos-field")) return send({ redact: element.id });
+      if (fieldId.test(element.id) && !isSecret(element.id) && element.hasAttribute("data-intentos-field")) return send({ redact: element.id });
       return;
     }
     const value = element.value;
     if (value.length > 120 || isSecret(value.trim())) return send({ redact: target.id });
     return send({ action: { action: target.tag === "select" ? "select" : "type", target, value } });
   }
+
+  // Never sweep prefilled values or edits made while the recorder was paused.
+  document.addEventListener("input", (event) => {
+    if (event.isTrusted && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) edited.add(event.target);
+  }, true);
 
   document.addEventListener("change", (event) => {
     if (event.isTrusted && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) capture(event.target);
@@ -69,7 +80,13 @@
   }, true);
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (message.kind !== "flush" || sender.url !== chrome.runtime.getURL("popup.html")) return;
+    if (sender.url !== chrome.runtime.getURL("popup.html")) return;
+    if (message.kind === "begin") {
+      edited = new WeakSet();
+      respond();
+      return;
+    }
+    if (message.kind !== "flush") return;
     const focused = document.activeElement;
     if (!(focused instanceof HTMLInputElement || focused instanceof HTMLSelectElement)) { respond(); return; }
     Promise.resolve(capture(focused)).finally(() => respond());

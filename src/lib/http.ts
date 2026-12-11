@@ -45,8 +45,8 @@ export async function localJson(request: Request): Promise<unknown> {
 export function errorResponse(error: unknown) {
   if (error instanceof RequestError) return Response.json({ error: error.message }, { status: error.status });
   if (error instanceof ZodError) {
-    const details = error.issues.slice(0, 4).map(({ path, message }) => `${path.join(".") || "body"}: ${message}`);
-    return Response.json({ error: details.join(" · ") }, { status: 400 });
+    // Zod can include untrusted property names and values in diagnostics.
+    return Response.json({ error: "Invalid request. Check the recording, field mappings and approval." }, { status: 400 });
   }
   console.error("IntentOS request failed", error instanceof Error ? error.name : "Unknown error");
   return Response.json({ error: "The server could not complete the request." }, { status: 500 });

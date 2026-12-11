@@ -85,7 +85,11 @@ for (const portal of ["students", "inventory"] satisfies PortalId[]) {
       await session.start();
       for (const field of definition.fields) {
         const control = tab.getByLabel(field.label, { exact: true });
-        if (field.type === "select") await control.selectOption(definition.example[field.key]);
+        if (field.type === "select") {
+          // Native keyboard input exercises the same trusted events as a user.
+          await control.press(definition.example[field.key][0]);
+          await expect(control).toHaveValue(definition.example[field.key]);
+        }
         else {
           await control.click();
           await control.fill(definition.example[field.key]);
@@ -109,6 +113,10 @@ for (const portal of ["students", "inventory"] satisfies PortalId[]) {
       const file = `public/samples/${portal}.csv`;
       const csv = await readFile(file, "utf8");
       await page.goto("/");
+      if (portal === "students") {
+        await page.getByRole("button", { name: "Check Nebius connection" }).click();
+        await expect(page.getByRole("status").filter({ hasText: "Token Factory returned a validated completion" })).toBeVisible({ timeout: 35_000 });
+      }
       await page.getByLabel("Import extension JSON").setInputFiles({
         name: `${portal}-recording.json`, mimeType: "application/json", buffer: Buffer.from(raw),
       });

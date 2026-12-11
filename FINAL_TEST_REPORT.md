@@ -1,0 +1,69 @@
+# IntentOS final test report
+
+11 December 2026 · Windows · Node.js 24.22.1 · Next.js 16.5.1 · Playwright Chromium
+
+**The reviewed production build passed local and live verification.** The two live workflows generated 40 distinct verified batch receipts. The two recordings each produced a separate demonstration receipt. Both changed-layout replays skipped all ten rows and produced zero additional receipts.
+
+## Commands and results
+
+| Command | Final observation |
+| --- | --- |
+| `npm.cmd run typecheck` | Passed, 1.65 s wall time |
+| `npm.cmd run build` | Passed, 6.13 s wall time |
+| `npm.cmd test` | 17 passed, zero failures or skips, 810 ms test duration |
+| `npm.cmd run check:nebius` | Authenticated `reflection/beam` completion validated, 2.34 s wall time |
+| `npm.cmd run check:models` | Authenticated catalog 703 ms, native strict JSON schema 455 ms, JSON plus Zod 497 ms |
+| `npm.cmd run test:integration` | 8 passed, 26.1 s |
+| `npm.cmd run test:live` | 2 passed, 2 conditional probes skipped, 44.9 s |
+
+At 15:13:58 UTC on 11 December, authentication and model checks passed again. The authenticated catalog took 646 ms, native JSON schema took 810 ms, and IntentOS JSON plus Zod took 695 ms. These are later connectivity measurements; the batch timings below come from the final browser suite.
+
+Both browser suites started the production server on `http://127.0.0.1:3185` with isolated local JSON stores. The independent recovery probes skip when the generated workflow has already completed recovery for that portal. No fallback model, template or manual replacement was used in the two live workflows. Unit tests use controlled decisions for deterministic confidence boundary checks. Those tests do not contribute to the live totals.
+
+## Live evidence
+
+| Final measured stage | Student registration | Inventory management |
+| --- | ---: | ---: |
+| MV3 start through JSON export | 8 actions, 959 ms | 10 actions, 1,349 ms |
+| Nebius generation | 895 ms | 1,036 ms |
+| Original layout, ten verified | 4,142 ms | 5,111 ms |
+| Changed layout, ten verified | 9,240 ms | 9,147 ms |
+| Repairs validated on first attempt | 5/5 | 6/6 |
+| Sum of timed recovery decisions | 5,391 ms | 5,216 ms |
+| Replay, ten skipped | 466 ms | 466 ms |
+
+These are individual measurements. Batch time includes preparation, approval, browser execution and polling. Recovery time is part of the changed batch. The test checked the original controls were present before the layout switch and absent afterward. It required a logged selector failure, validated every replacement and checked exact CSV values, persisted receipt IDs, visible browser receipts and replay identity sets. The two live runs used distinct identifiers between original and changed batches.
+
+| Student control | Confidence | ms | Inventory control | Confidence | ms |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Full name | 0.85 | 2,043 | SKU | 0.97 | 1,028 |
+| Email address | 0.95 | 481 | Product name | 0.95 | 479 |
+| Program | 0.90 | 683 | Quantity | 0.92 | 1,236 |
+| Academic term | 0.95 | 711 | Category | 0.95 | 741 |
+| Register student | 0.85 | 1,473 | Warehouse | 0.95 | 714 |
+| | | | Add inventory | 0.95 | 1,018 |
+
+Confidence is the model’s estimate. The runner still checks the portal contract. In the preceding live rehearsal the student submit proposal scored 0.20 and was rejected. The second proposal passed at 0.90. These earlier decisions are in `.test-data/final-review-1797001189560/live/students-changed.json` and are excluded from the final totals.
+
+## Local behavior and fallback
+
+- Browser checks covered recording start, pause, resume, stop, export and reset, including navigation, clicks, typing, native selection events and excluded sensitive or paused values. Both forms produced actual receipts on both layouts.
+- The dashboard exercised file import and export, both sample downloads, CSV removal, field mapping, save and workflow export, approval and cancellation of previews, connection check, live generation, progress, logs, recovery, operator resume and run-log export. Missing or repeated approval was rejected. No receipt appeared before required approval.
+- The UI test checked desktop 1280×800 and mobile 390×844 on the dashboard and both portals, plus dashboard width 320. No horizontal page overflow or console or page errors occurred in the normal UI test. The separate error test held and then released a real CSV request to verify loading, disabled controls and recovery from invalid uploads.
+- Without a provider the changed selector paused after 434 ms with zero submissions. After restoring the layout, the explicit dashboard resume verified one receipt in 1,123 ms.
+- The fallback rehearsal started another production process on port 3190 with provider access disabled, two previously generated workflows and zero stored receipts. Chromium downloaded both samples and approved each ten-row batch through the dashboard. Student execution took 3,202 ms and inventory 3,199 ms from approval to observed completion. All 20 persisted IDs matched exported logs. These separate offline results are excluded from the 40 live receipts.
+
+## Failures and remediation
+
+1. The initial catalog and chat checks returned HTTP 401. A malformed local assignment included a stray prefix. A real completion verified the corrected value before the ignored file was updated. Both checks then passed. The exposed historical credential is different and still requires [owner confirmation of revocation](SECURITY_REPORT.md).
+2. Submit-time form scanning could capture edits made during a pause. The recorder now requires trusted edits and clears pending edits on start or resume. Native keyboard selection exercises this path in Chromium.
+3. Invalid CSV replacements could leave old data selected, malformed JSON could reveal excerpts, and export could omit unsaved mapping changes. The dashboard now clears stale selection, reports a safe error and requires saving changed mappings before export.
+4. The new error-state test initially selected the dashboard alert and Next.js route announcer together. It now targets the nonempty alert. The full integration suite passed twice afterward.
+
+## Evidence directory
+
+The final credential scan found neither known key in 60 indexed files, 63 non-ignored working files, 14 static build assets or 66 evidence files. Both reachable commits contain the historical key in the old example file. The fallback preparation command also refused an existing workspace and a directory without live workflow evidence.
+
+`.test-data/final-review-1797001189560/final` contains 45 PNG screenshots and 21 JSON files kept outside Git. `metrics.json` summarizes the final run. The `live` folder contains the capture and recording JSON, provider checks, generated workflows, mapping screenshots, changed forms, recovery dashboards and original, changed and replay logs with receipts. `local` holds UI and pause evidence. `fallback` contains offline screenshots, exported logs and timings.
+
+Run the [deployment checks](DEPLOYMENT_GUIDE.md) for fresh evidence. Timings depend on the host and provider. The verified target is a single-operator local demonstration.

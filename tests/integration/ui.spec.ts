@@ -11,7 +11,19 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  const response = await page.goto("/");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
+  expect(response?.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  for (const path of ["/demo/students", "/demo/inventory", "/api/intentos"]) {
+    const result = await page.request.get(path);
+    expect(result.status()).toBe(200);
+    for (const key of ["x-frame-options", "content-security-policy", "x-content-type-options", "referrer-policy"]) {
+      expect(result.headers()[key]).toBe(response?.headers()[key]);
+    }
+    expect(result.headers()["x-powered-by"]).toBeUndefined();
+  }
   await expect(page.getByRole("heading", { name: "Teach once. Automate forever." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Student portal" })).toBeVisible();
@@ -50,6 +62,8 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   await page.getByLabel("Upload CSV").setInputFiles("public/samples/students.csv");
   await page.getByRole("button", { name: "Load demo template" }).click();
   await expect(page.getByRole("button", { name: "Save mapping" })).toBeVisible();
+  await page.getByLabel("Academic term static value").selectOption("Spring 2027");
+  await expect(page.getByRole("button", { name: "Export workflow JSON" })).toBeDisabled();
   await page.getByRole("button", { name: "Save mapping" }).click();
   await expect(page.getByText("Mapping saved.")).toBeVisible();
 
@@ -65,6 +79,7 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   await expect(page.getByRole("heading", { name: /Approve \d+ submissions/ })).toBeVisible();
   await page.getByRole("button", { name: "Cancel preview" }).click();
   await expect(page.getByRole("heading", { name: /Approve \d+ submissions/ })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
 
   // Mobile responsiveness on Dashboard
   await page.setViewportSize({ width: 390, height: 844 });
@@ -72,6 +87,8 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(mobileOverflow).toBe(false);
   await screenshot(page, "redesigned-dashboard-mobile.png");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 
   // Portals desktop & mobile
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -79,6 +96,10 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   await expect(page.getByRole("heading", { name: "Student registration" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await screenshot(page, "redesigned-students-portal.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await screenshot(page, "students-mobile.png");
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.getByRole("link", { name: "Inventory portal" }).click();
   await expect(page.getByRole("heading", { name: "Inventory management" })).toBeVisible();
@@ -87,7 +108,34 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await screenshot(page, "inventory-mobile.png");
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
+});
+
+test("file errors clear stale data and keep untrusted excerpts out of alerts", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Import extension JSON").setInputFiles({
+    name: "broken.json", mimeType: "application/json", buffer: Buffer.from("PRIVATE_EXCERPT"),
+  });
+  const alert = page.getByRole("alert").filter({ hasText: /\S/ });
+  await expect(alert).toHaveText("Invalid recording JSON. Choose a recorder export.");
+  const upload = page.getByLabel("Upload CSV");
+  await upload.setInputFiles("public/samples/students.csv");
+  await expect(page.getByRole("button", { name: "Remove CSV" })).toBeVisible();
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/intentos", async (route) => {
+    if (route.request().method() === "POST") await hold;
+    await route.continue();
+  });
+  await upload.setInputFiles({ name: "invalid.csv", mimeType: "text/csv", buffer: Buffer.from("name,name\nA,B") });
+  try {
+    await expect(page.getByRole("status").filter({ hasText: "Reading CSV" })).toBeVisible();
+    await expect(upload).toBeDisabled();
+  } finally { release(); }
+  await expect(alert).toContainText("unique");
+  await expect(page.getByRole("button", { name: "Remove CSV" })).toHaveCount(0);
+  await expect(upload).toBeEnabled();
 });

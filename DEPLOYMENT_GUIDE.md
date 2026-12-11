@@ -1,0 +1,63 @@
+# Running IntentOS locally
+
+IntentOS runs on a trusted operator’s Windows computer. Use one production Next.js process per data directory. The process launches Chromium, holds approvals in memory and writes JSON on disk. A serverless function, static export, shared public site or replicated service cannot provide those guarantees.
+
+## Installation
+
+Use Node.js 22.13 or newer, npm, Chrome or Chromium and PowerShell. Start in the reviewed workspace with a placeholder-only `.env.example`. Do not copy the example from historical commits.
+
+```powershell
+node --version
+npm.cmd ci
+npx.cmd --no-install playwright install chromium
+if (-not (Test-Path -LiteralPath .env.local)) { Copy-Item -LiteralPath .env.example -Destination .env.local }
+git check-ignore .env.local .data/intentos.json .test-data/private.json
+```
+
+Edit `.env.local` privately. Keep a single `NEBIUS_API_KEY` assignment with the raw active credential, without a copied prefix or authorization scheme. Do not display the file or put the key in a command line. Inherited shell values can take precedence. Restart after configuration changes.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEBIUS_BASE_URL` | Use `https://api.tokenfactory.nebius.com/v1`. The client restricts hosts, protocol, credentials and redirects. |
+| `NEBIUS_MODEL` | `reflection/beam` was verified. Check the catalog again if provider access changes. |
+| `DEMO_ORIGIN` | Exact HTTP loopback origin for the dashboard, forms and automation. Default `http://127.0.0.1:3000`. |
+| `INTENTOS_DATA_DIR` | Writable private storage. Default `.data`. Use a fresh directory for a new rehearsal. |
+| `INTENTOS_EVIDENCE_DIR` | Optional private output for test captures and final receipt screenshots. Set only when collecting evidence. |
+
+## Build, verify and start
+
+Stop any process using the chosen port first. The two browser suites each start and stop their own production server on port 3185. Run them sequentially. Provider checks and live tests use real requests and can incur charges.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd test
+npm.cmd run check:nebius
+npm.cmd run check:models
+npm.cmd run test:integration
+$env:INTENTOS_EVIDENCE_DIR = Join-Path $PWD ('.test-data/live-' + [guid]::NewGuid().ToString('N'))
+npm.cmd run test:live
+$env:INTENTOS_EVIDENCE_DIR
+```
+
+Keep the printed directory for the [fallback rehearsal](DEMO_GUIDE.md). Stop on any failure and inspect the result. For a normal production start in a fresh PowerShell window, run
+
+```powershell
+$env:DEMO_ORIGIN = 'http://127.0.0.1:3000'
+$env:INTENTOS_DATA_DIR = Join-Path $PWD '.data'
+npm.cmd run start -- --port 3000
+```
+
+Open [the dashboard](http://127.0.0.1:3000) at that exact host. Use **Check Nebius connection** to verify a real completion. Load the `extension` directory unpacked at `chrome://extensions` in developer mode. Reload the extension after changes, then refresh its demo tabs.
+
+## Operation and limits
+
+- Keep the service bound to loopback and use synthetic records only. There is no user login or tenant isolation. The dashboard and manual forms trust local operators. Do not tunnel, proxy to a LAN or expose the API publicly.
+- The runner accepts one active batch per process. Review every field and row before approval. CSV limits are 250,000 characters, 32 columns and 250 data rows. The recorder stops at 250 actions.
+- Pending previews expire after 10 minutes. Paused runs can resume for up to an hour while that process remains alive. Submission permits last 20 seconds and are single use. Stop with Ctrl+C after a run finishes. After interruption review existing receipts and prepare a fresh preview.
+- Receipts deduplicate normalized student email or SKU. A different payload for an existing identity conflicts. Restoring a layout does not clear receipts. Use a new directory or new identities for another demonstration.
+- The local store keeps plaintext recordings, workflows, variants, receipts and up to 100 run summaries. Restrict filesystem access. Keep downloads, traces and screenshots private, including in synced folders. Back up the directory only while stopped. Never share a writable data directory between processes.
+- A 401 means authentication failed. Check for malformed assignments and shell overrides privately, then verify the active credential in Token Factory. A 403 from IntentOS warrants checking the exact configured host, port and Origin. Keep all allowlists intact.
+- Missing Chromium requires running the install command for the same OS account. If generation or recovery is unavailable, use the verified fallback. No workflow can automate external sites, sign-ins or CAPTCHA challenges.
+
+See the [security review](SECURITY_REPORT.md) for the outstanding historical credential action.

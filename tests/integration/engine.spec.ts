@@ -40,6 +40,7 @@ test("explicit approval saves 10 verified student receipts and a replay skips ev
   const run = await runState(request, id, "completed");
   const elapsedMs = Math.round(performance.now() - started);
   expect(run).toMatchObject({ verified: 10, skipped: 0, failed: 0, recoveries: [] });
+  expect((await post(request, origin, "approve-run", { id, approved: true })).status()).toBe(409);
 
   const replayStarted = performance.now();
   const replay = await (await post(request, origin, "prepare-run", { workflowId, csv: mappedCsv })).json();
@@ -110,7 +111,11 @@ test("a changed selector fails and safely pauses with Nebius unconfigured", asyn
   await page.getByRole("button", { name: "Restore original layout" }).click();
   await expect(original).toBeVisible();
   const resumeStarted = performance.now();
-  expect((await post(request, origin, "resume-run", { id, approved: true })).status()).toBe(202);
+  const resume = dashboard.getByRole("button", { name: "Approve and resume" });
+  await expect(resume).toBeDisabled();
+  await dashboard.getByRole("checkbox", { name: "I approve resuming these submissions." }).check();
+  await resume.click();
+  await expect(resume).toHaveCount(0);
   const resumed = await runState(request, id, "completed");
   expect(resumed).toMatchObject({ verified: 1, skipped: 0, failed: 0, recoveries: [] });
   await evidence("selector-failure-and-manual-restore.json", {

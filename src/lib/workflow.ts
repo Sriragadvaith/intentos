@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { elementId, portalId, portalPath, portals, type PortalId } from "./portals";
-import { hasSecretDescriptor, looksLikeSecret, safeId } from "./privacy";
+import { hasSecretDescriptor, looksLikeSecret, safeId, safeText } from "./privacy";
 import { RequestError } from "./http";
 
-const descriptiveText = z.string().trim().min(1).max(120).refine((s) => !looksLikeSecret(s), "Potential secret");
+const descriptiveText = z.string().trim().min(1).max(120).refine((s) => safeText(s) === s, "Unsupported metadata");
 const capturedValue = z.string().max(120).refine((s) => !looksLikeSecret(s), "Potential secret");
 export const targetId = z.string().regex(safeId).refine((s) => !hasSecretDescriptor(s) && !looksLikeSecret(s), "Sensitive target");
 export const csvColumn = descriptiveText.refine((s) => !hasSecretDescriptor(s) && !["__proto__", "constructor", "prototype"].includes(s), "Unsupported column name");

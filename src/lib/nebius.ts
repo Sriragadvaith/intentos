@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 
 const defaultBase = "https://api.tokenfactory.nebius.com/v1";
 export const modelName = () => process.env.NEBIUS_MODEL?.trim() || "reflection/beam";
-export const hasNebiusKey = () => Boolean(process.env.NEBIUS_API_KEY?.trim());
+export const hasNebiusKey = () => Boolean(process.env.NEBIUS_API_KEY?.trim()) && !hasPlaceholderKey();
 export const hasPlaceholderKey = () => /^(?:your|paste|replace|insert|example|placeholder)[\s_-]/i.test(process.env.NEBIUS_API_KEY?.trim() ?? "");
 
 function baseUrl() {
@@ -47,6 +47,9 @@ const completion = z.object({
 
 async function providerRequest(path: "models" | "chat/completions", body?: object) {
   if (!hasNebiusKey()) throw new RequestError(503, "Set NEBIUS_API_KEY on the server to use Nebius.");
+  if (/[\s"']/.test(process.env.NEBIUS_API_KEY!.trim())) {
+    throw new RequestError(503, "Check NEBIUS_API_KEY for unmatched quotes, whitespace or a copied prefix.");
+  }
   const url = `${baseUrl()}/${path}`;
   let response: Response;
   try {
@@ -109,7 +112,13 @@ export async function completeJson<T>(
 
 export async function generateWorkflow(recording: Recording, columns: string[]) {
   const demo = demonstration(recording);
-  const inputs = demo.fields.map(({ action, target }) => ({ action, target }));
+  // Keep page-authored labels, IDs and demonstration values local.
+  const definition = portals[demo.portal];
+  const inputs = demo.fields.map(({ action, target }) => {
+    const field = definition.fields.find(({ key }) => key === target.field);
+    if (!field) throw new RequestError(422, "Unrecognized demo field.");
+    return { action, target: { field: field.key, name: field.label, type: field.type } };
+  });
   // Each recorded field is a required property. The model can only choose an
   // uploaded header or preserve the local demonstration value via null.
   const mappingShape = Object.fromEntries(inputs.map(({ target }) => [
@@ -126,7 +135,7 @@ export async function generateWorkflow(recording: Recording, columns: string[]) 
       portal: portals[demo.portal].title,
       navigation: demo.path,
       inputs,
-      submitLabel: demo.submit.target.name,
+      submitLabel: definition.originalButton,
       requiredMappingKeys: Object.keys(mappingShape),
       columns,
     },

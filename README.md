@@ -2,7 +2,9 @@
 
 **Teach once. Automate forever.**
 
-Technical lead: Advaith
+Advaith leads engineering, Kishan leads research and innovation, and Basheer leads documentation and presentation.
+
+Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
 IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. The student registration and inventory portals have layout controls that change field positions, accessible names, IDs, and submit labels.
 
@@ -63,5 +65,5 @@ See [DEMO_GUIDE.md](DEMO_GUIDE.md) for the live hackathon presentation walkthrou
 
 - The app runs as one local Node.js process. JSON stores recordings, workflows, portal variants, receipts, and run history. Pending approvals expire. A paused run can be resumed until it expires or the server restarts.
 - The execution engine allows only the configured HTTP loopback origin and the selected demo route, associated app assets, and the approved submission endpoint. It blocks redirects and WebSockets. The extension scopes recording to the two demo paths on loopback.
-- The model sees recorded form metadata and CSV headers for generation, or sanitized compatible control names and types for recovery. CSV values, page HTML, and API credentials stay outside the model prompt. Zod schemas allow only supported actions and data bindings. The runner verifies that replacement controls belong to the intended field.
+- Generation uses the recorded action order, canonical portal descriptions and CSV headers. Recovery uses sanitized compatible control names and types. CSV values, page HTML and API credentials stay outside the model prompt. Zod schemas allow only supported actions and data bindings. The runner verifies that replacement controls belong to the intended field.
 - The run preview binds approved values to a short-lived, single-use submission permit. Email and SKU serve as idempotency keys. A matching duplicate reuses the existing receipt. Conflicting values for an existing key cannot overwrite it.

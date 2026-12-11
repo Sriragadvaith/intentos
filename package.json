@@ -10,6 +10,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test:integration": "playwright test",
+    "demo:prepare": "tsx scripts/prepare-demo.ts",
     "check:nebius": "node --env-file-if-exists=.env.local --import tsx scripts/check-nebius.ts",
     "check:models": "node --env-file-if-exists=.env.local --import tsx scripts/check-models.ts",
     "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts"

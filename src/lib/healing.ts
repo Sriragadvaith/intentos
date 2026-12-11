@@ -31,7 +31,7 @@ async function snapshot(form: Locator, target: Target): Promise<Candidate[]> {
       || (control instanceof HTMLButtonElement ? control.textContent : "") || "";
     return {
       id: control.id,
-      name: name.slice(0, 200),
+      name: name.length <= 120 ? name : "",
       tag: control.tagName.toLowerCase(),
       type: control instanceof HTMLSelectElement ? "select" : control.type,
       available: control.getClientRects().length > 0 && !control.matches(":disabled"),

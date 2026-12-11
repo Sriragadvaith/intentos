@@ -61,6 +61,8 @@ export function Dashboard() {
   const workflows = snapshot?.workflows ?? [];
   const recordings = snapshot?.recordings ?? [];
   const workflow = workflows.find((entry) => entry.id === workflowId);
+  const mappingChanged = workflow?.steps.some((step) => "binding" in step
+    && JSON.stringify(step.binding) !== JSON.stringify(bindings[step.target.field]));
   const selectedRecording = recordings.find((entry) => entry.id === recordingId);
   const runs = snapshot?.runs ?? [];
   const active = runs.some(({ status }) => status === "running");
@@ -91,8 +93,12 @@ export function Dashboard() {
     event.target.value = "";
     if (!file) return;
     void runTask("Importing recording", async () => {
+      setRecordingId("");
       if (file.size > 1_500_000) throw new Error("Recording JSON is too large.");
-      const recording = await api<Recording>("import-recording", { recording: JSON.parse(await file.text()) });
+      let payload: unknown;
+      try { payload = JSON.parse(await file.text()); }
+      catch { throw new Error("Invalid recording JSON. Choose a recorder export."); }
+      const recording = await api<Recording>("import-recording", { recording: payload });
       setSnapshot(await api<Snapshot>());
       setRecordingId(recording.id);
       setMessage("Recording imported.");
@@ -104,6 +110,7 @@ export function Dashboard() {
     event.target.value = "";
     if (!file) return;
     void runTask("Reading CSV", async () => {
+      setCsv(undefined);
       if (file.size > 1_000_000) throw new Error("CSV is too large.");
       const source = await file.text();
       const parsed = await api<Pick<CsvUpload, "columns" | "rowCount">>("parse-csv", { csv: source });
@@ -120,14 +127,14 @@ export function Dashboard() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 [overflow-wrap:anywhere]">
       <section className="flex flex-col justify-between gap-6 rounded-3xl border border-black/[0.06] bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.04)] md:flex-row md:items-end">
         <div className="max-w-2xl space-y-2.5">
           <div className="pill-badge w-fit">
             <span className={`h-2 w-2 rounded-full ${snapshot?.nebius.configured ? "bg-[#34c759]" : "bg-[#ff9f0a]"}`} />
             <span>
               {snapshot
-                ? (snapshot.nebius.configured ? `Nebius model ${snapshot.nebius.model}` : "Nebius key required for generation and AI recovery")
+                ? (snapshot.nebius.configured ? `Configured model · ${snapshot.nebius.model}` : "Nebius key required for generation and AI recovery")
                 : "Loading workspace…"}
             </span>
           </div>
@@ -212,7 +219,7 @@ export function Dashboard() {
 
         <section className="panel flex flex-col justify-between">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f5f5f7] text-xs font-semibold text-[#1d1d1f]">2</span>
                 <h2>CSV data</h2>
@@ -257,7 +264,7 @@ export function Dashboard() {
             >
               Generate from recording
             </button>
-            <div className="flex items-center gap-2 rounded-full border border-black/[0.08] bg-[#f5f5f7] p-1 pl-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/[0.08] bg-[#f5f5f7] p-1 pl-3 sm:rounded-full">
               <select
                 aria-label="Demo template portal"
                 className="!border-0 !bg-transparent !py-1 !pl-0 !pr-6 !text-xs !font-medium !shadow-none focus:!ring-0"
@@ -359,7 +366,8 @@ export function Dashboard() {
               </button>
               <button
                 className="secondary"
-                disabled={!!busy}
+                disabled={!!busy || mappingChanged}
+                title={mappingChanged ? "Save mapping before exporting" : undefined}
                 onClick={() => downloadJson("intentos-workflow.json", workflow)}
               >
                 Export workflow JSON

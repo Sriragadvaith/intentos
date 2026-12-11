@@ -19,6 +19,9 @@ async function command(command) {
     let tab;
     if (["start", "resume"].includes(command)) {
       [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id && (command === "resume" || state?.status !== "recording")) {
+        await chrome.tabs.sendMessage(tab.id, { kind: "begin" }).catch(() => {});
+      }
     }
     if (["pause", "stop"].includes(command) && state?.status === "recording") {
       const destination = state.tabId;
