@@ -182,3 +182,88 @@ test("file errors clear stale data and keep untrusted excerpts out of alerts", a
   await expect(page.getByRole("button", { name: "Remove CSV" })).toHaveCount(0);
   await expect(upload).toBeEnabled();
 });
+
+test("all seven industry portals, navigation links, sample downloads, and templates work across desktop and mobile", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  const industries = [
+    { id: "ecommerce", title: "E-commerce catalog" },
+    { id: "pharmacy", title: "Pharmacy stock administration" },
+    { id: "logistics", title: "Shipment dispatch" },
+    { id: "hr", title: "Employee onboarding" },
+    { id: "students", title: "Student registration" },
+    { id: "inventory", title: "Inventory management" },
+    { id: "facilities", title: "Lab facility booking" },
+  ];
+
+  // Landing page #industries section + nav link
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Industries", exact: true })).toBeVisible();
+  for (const item of industries) {
+    await expect(page.locator("#industries").getByRole("heading", { name: item.title })).toBeVisible();
+    for (const ext of ["xlsx", "csv"]) {
+      const sampleRes = await page.request.get(`/samples/${item.id}.${ext}`);
+      expect(sampleRes.status()).toBe(200);
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await screenshot(page, "landing-industries-desktop.png");
+
+  // Demos page shows all 7 interactive industry cards
+  await page.goto("/demos");
+  for (const item of industries) {
+    await expect(page.getByRole("heading", { name: item.title })).toBeVisible();
+  }
+  await screenshot(page, "demos-all-7-industries.png");
+
+  // Command Center shows compact industry launcher + starter template loader works
+  await page.goto("/dashboard");
+  for (const item of industries) {
+    await expect(page.getByRole("heading", { name: item.title })).toBeVisible();
+  }
+  await page.getByLabel("Starter workflow template").selectOption("pharmacy-stock-entry");
+  await page.getByRole("button", { name: "Load template" }).click();
+  await expect(page.getByLabel("Saved workflow")).not.toHaveValue("");
+
+  // Mobile 320px, 390px & Tablet 768px & MacBook 1440px responsiveness on / and /demos and all 7 /demo/* portals
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+    { width: 320, height: 720 },
+  ]) {
+    await page.setViewportSize(vp);
+    for (const route of ["/", "/demos", "/dashboard", ...industries.map((i) => `/demo/${i.id}`)]) {
+      await page.goto(route);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${route}@${vp.width}`).toBe(false);
+    }
+  }
+
+  // Project Omega controls: Command Center 3D Ecosystem toggle, Preferences quality & mute-by-default audio, reversible scroll
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/dashboard");
+  await expect(page.getByLabel("Pipeline telemetry status")).toBeVisible();
+  await page.getByRole("button", { name: "3D Ecosystem Map" }).click();
+  await expect(page.getByRole("button", { name: "Hide 3D Ecosystem" })).toBeVisible();
+  await screenshot(page, "omega-dashboard-ecosystem.png");
+
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Muted (default)" })).toHaveAttribute("aria-pressed", "false");
+  for (const tier of ["ultra", "high", "balanced", "performance", "lightweight"]) {
+    await expect(page.getByRole("button", { name: tier, exact: true })).toBeVisible();
+  }
+
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.5));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await screenshot(page, "omega-landing-hero.png");
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

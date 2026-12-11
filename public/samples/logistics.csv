@@ -1,0 +1,11 @@
+shipment_id,destination,package_weight,delivery_status
+SHP-801,Seattle Distribution Hub,12.40,Queued
+SHP-802,Chicago Central Depot,8.75,In Transit
+SHP-803,Austin Regional Sort,21.00,Queued
+SHP-804,Boston Port Terminal,5.60,Out for Delivery
+SHP-805,Denver Cross-Dock,14.20,Delivered
+SHP-806,Atlanta Freight Gateway,18.90,Queued
+SHP-807,Phoenix West Hub,9.30,In Transit
+SHP-808,Dallas South Terminal,27.50,Queued
+SHP-809,Newark East Port,6.85,Out for Delivery
+SHP-810,Portland Rail Annex,15.10,Delivered

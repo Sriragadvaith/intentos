@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "IntentOS Recorder",
-  "description": "Record form demonstrations on authorized IntentOS local portals.",
-  "version": "2.0.0",
+  "description": "Record form demonstrations on authorized IntentOS portals.",
+  "version": "2.1.0",
   "permissions": ["storage", "webNavigation"],
   "optional_permissions": ["activeTab"],
   "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
@@ -12,7 +12,15 @@
   "content_scripts": [
     {
       "matches": ["http://127.0.0.1/*", "http://localhost/*"],
-      "include_globs": ["*/demo/students*", "*/demo/inventory*", "*/demo/facilities*"],
+      "include_globs": [
+        "*/demo/students*",
+        "*/demo/inventory*",
+        "*/demo/facilities*",
+        "*/demo/ecommerce*",
+        "*/demo/pharmacy*",
+        "*/demo/logistics*",
+        "*/demo/hr*"
+      ],
       "js": ["content.js"],
       "run_at": "document_start"
     }

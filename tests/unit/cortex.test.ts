@@ -16,8 +16,14 @@ import { planFromInstruction } from "../../src/lib/planner";
 import { registerWebsiteProfile, validateProfileOriginSafety } from "../../src/lib/profiles";
 import { prepareRun, runHistory, startRun } from "../../src/lib/runs";
 import { cancelSchedule, createSchedule, tickDueSchedules } from "../../src/lib/scheduler";
+import { getOperationalAnalytics } from "../../src/lib/db";
+import { learnFromMultipleDemonstrations } from "../../src/lib/orchestrator";
 import { updateData } from "../../src/lib/store";
-import { demoWorkflow } from "../../src/lib/workflow";
+import { demoPortalIds, portals } from "../../src/lib/portals";
+import { instantiateTemplate, workflowTemplates } from "../../src/lib/templates";
+import { validateRows } from "../../src/lib/datasets";
+import { readFileSync } from "node:fs";
+import { demoWorkflow, recordingImport, type Recording } from "../../src/lib/workflow";
 import { buildXlsxBuffer } from "../helpers/xlsx";
 
 async function withTempDataDir(fn: (dir: string) => Promise<void>) {
@@ -247,3 +253,85 @@ test("scheduler requires approval, expires safely, and supports cancellation", a
     assert.equal(cancelled.status, "cancelled");
   });
 });
+
+test("multiple-demonstration learning distinguishes varying fields from constant fields", async () => {
+  await withTempDataDir(async () => {
+    const base = demoWorkflow("students");
+    const makeRec = (id: string, name: string, email: string, program: string, term: string) => {
+      const vals: Record<string, string> = { name, email, program, term };
+      const actions = base.steps.flatMap((step): Recording["actions"] => {
+        if (step.action === "verify") return [];
+        if (step.action === "type" || step.action === "select") {
+          return [{ action: step.action, target: step.target, value: vals[step.target.field] }];
+        }
+        if (step.action === "navigate" || step.action === "click") return [step];
+        return [];
+      });
+      return { ...recordingImport.parse({ version: 1, actions }), id, createdAt: new Date().toISOString() };
+    };
+    const r1 = makeRec("11111111-1111-4111-8111-111111111111", "Alice", "alice@multi.test", "Design", "Fall 2026");
+    const r2 = makeRec("22222222-2222-4222-8222-222222222222", "Bob", "bob@multi.test", "Business", "Fall 2026");
+    const learned = await learnFromMultipleDemonstrations({
+      recordings: [r1, r2],
+      columns: ["Student Full Name", "Email Address", "Course"],
+    });
+    assert.deepEqual(learned.varyingFields, ["name", "email", "program"]);
+    assert.deepEqual(learned.constantFields, ["term"]);
+    const analytics = getOperationalAnalytics();
+    assert.equal(typeof analytics.totalJobs, "number");
+  });
+});
+
+test("durable queue transitions a second approved run to queued instead of dropping it", async () => {
+  await withTempDataDir(async () => {
+    const wf = demoWorkflow("students");
+    const p1 = prepareRun(wf, "name,email,program\nQ1,q1@queue.test,Design");
+    const p2 = prepareRun(wf, "name,email,program\nQ2,q2@queue.test,Business");
+    const runsMap = (globalThis as { intentOSRuns?: Map<string, { view: { status: string } }> }).intentOSRuns;
+    // Simulate an active running job in the isolated worker while approving p2.
+    runsMap!.get(p1.id)!.view.status = "running";
+    const queued = await startRun(p2.id, false);
+    assert.equal(queued.status, "queued");
+    // Clean up simulated state so no background worker launches.
+    runsMap!.delete(p1.id);
+    runsMap!.delete(p2.id);
+  });
+});
+
+test("all 7 downloadable CSV/XLSX samples, all 7 NL industry objectives, and all 9 templates validate cleanly", async () => {
+  await withTempDataDir(async () => {
+    for (const portal of demoPortalIds) {
+      const xlsxBuf = readFileSync(`public/samples/${portal}.xlsx`);
+      const parsed = await parseDataset({ filename: `${portal}.xlsx`, base64: xlsxBuf.toString("base64") });
+      assert.equal(parsed.rowCount, 10, `${portal}.xlsx should have 10 rows`);
+      const wf = demoWorkflow(portal);
+      const checked = validateRows(wf, parsed.rows, parsed.columns);
+      assert.equal(checked.invalidRows.length, 0, `${portal}.xlsx had invalid rows: ${JSON.stringify(checked.invalidRows)}`);
+      assert.equal(checked.validRows.length, 10);
+    }
+
+    const nlSamples: Array<[string, string]> = [
+      ["Upload these products to my approved ecommerce website", "ecommerce"],
+      ["Update medicine stock using this pharmacy spreadsheet", "pharmacy"],
+      ["Register these logistics shipments", "logistics"],
+      ["Complete employee onboarding records for HR", "hr"],
+      ["Register all students from this Excel sheet", "students"],
+      ["Update inventory warehouse stock quantities", "inventory"],
+      ["Reserve campus lab facilities", "facilities"],
+    ];
+    for (const [instruction, expectedPortal] of nlSamples) {
+      const plan = await planFromInstruction({ instruction, useNebius: false });
+      assert.equal(plan.supported, true, `Expected supported for: ${instruction}`);
+      assert.equal(plan.portal, expectedPortal);
+    }
+
+    assert.ok(workflowTemplates.length >= 8);
+    for (const tpl of workflowTemplates) {
+      const wf = instantiateTemplate(tpl.id);
+      assert.equal(wf.portal, tpl.portal);
+      assert.ok(portals[wf.portal]);
+    }
+  });
+});
+
+

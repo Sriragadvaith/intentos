@@ -225,6 +225,17 @@ const migrations: Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: "durable_queue_checkpoints_and_analytics",
+    sql: `
+      ALTER TABLE execution_jobs ADD COLUMN rows_json TEXT;
+      ALTER TABLE execution_jobs ADD COLUMN repaired_json TEXT;
+      ALTER TABLE execution_jobs ADD COLUMN approval_expires_at TEXT;
+      ALTER TABLE execution_jobs ADD COLUMN duration_ms INTEGER;
+      CREATE INDEX IF NOT EXISTS idx_jobs_queue ON execution_jobs(status, created_at ASC);
+    `,
+  },
 ];
 
 function runMigrations(db: DatabaseSync) {
@@ -317,6 +328,39 @@ export function getDatabaseStats() {
       auditEvents: count("audit_events"),
       schedules: count("schedules"),
     },
+  };
+}
+
+export function getOperationalAnalytics() {
+  const db = getDb();
+  const receiptRows = db.prepare("SELECT portal, COUNT(*) AS n FROM verification_receipts GROUP BY portal").all() as Array<{ portal: string; n: number }>;
+  const receiptsByPortal = Object.fromEntries(receiptRows.map((r) => [r.portal, r.n]));
+  const jobAgg = db.prepare(`
+    SELECT
+      COUNT(*) AS totalJobs,
+      COALESCE(SUM(verified), 0) AS totalVerified,
+      COALESCE(SUM(skipped), 0) AS totalSkipped,
+      COALESCE(SUM(failed), 0) AS totalFailed,
+      COALESCE(AVG(CASE WHEN duration_ms IS NOT NULL THEN duration_ms END), 0) AS avgDurationMs
+    FROM execution_jobs
+  `).get() as { totalJobs: number; totalVerified: number; totalSkipped: number; totalFailed: number; avgDurationMs: number };
+  const recAgg = db.prepare(`
+    SELECT
+      COUNT(*) AS savedPatterns,
+      COALESCE(SUM(reuse_count), 0) AS memoryReuses
+    FROM recovery_decisions
+  `).get() as { savedPatterns: number; memoryReuses: number };
+  const datasetsCount = (db.prepare("SELECT COUNT(*) AS n FROM datasets").get() as { n: number }).n;
+  return {
+    receiptsByPortal,
+    totalJobs: jobAgg.totalJobs,
+    totalVerified: jobAgg.totalVerified,
+    totalSkipped: jobAgg.totalSkipped,
+    totalFailed: jobAgg.totalFailed,
+    avgDurationMs: Math.round(jobAgg.avgDurationMs),
+    savedRecoveryPatterns: recAgg.savedPatterns,
+    recoveryMemoryReuses: recAgg.memoryReuses,
+    datasetsCount,
   };
 }
 

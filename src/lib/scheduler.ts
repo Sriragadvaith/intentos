@@ -47,10 +47,25 @@ function mapSchedule(row: Record<string, unknown>): ScheduleRecord {
   };
 }
 
+const schedulerGlobal = globalThis as typeof globalThis & {
+  intentOSSchedulerTimer?: ReturnType<typeof setInterval>;
+};
+
+export function ensureSchedulerLoop() {
+  if (schedulerGlobal.intentOSSchedulerTimer) return;
+  const timer = setInterval(() => {
+    void tickDueSchedules().catch(() => {});
+  }, 30_000);
+  timer.unref?.();
+  schedulerGlobal.intentOSSchedulerTimer = timer;
+}
+
 export function listSchedules(): ScheduleRecord[] {
   const db = getDb();
   const rows = db.prepare("SELECT * FROM schedules ORDER BY created_at DESC LIMIT 50").all() as Array<Record<string, unknown>>;
-  return rows.map(mapSchedule);
+  const records = rows.map(mapSchedule);
+  if (records.some((s) => s.status === "active")) ensureSchedulerLoop();
+  return records;
 }
 
 export async function createSchedule(input: {
@@ -98,6 +113,7 @@ export async function createSchedule(input: {
     now.toISOString(),
   );
   emitEvent("execution.queued", `Created ${input.scheduleType} schedule "${input.name}" (requires local runner active).`);
+  ensureSchedulerLoop();
   const created = db.prepare("SELECT * FROM schedules WHERE id = ?").get(id) as Record<string, unknown>;
   return mapSchedule(created);
 }

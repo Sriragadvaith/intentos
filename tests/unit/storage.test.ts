@@ -55,7 +55,7 @@ test("database migrations preserve existing workflow data and create a JSON back
     assert.equal(loaded.workflows[0].id, workflow.id);
     assert.equal(loaded.variants.students, "changed");
     const stats = getDatabaseStats();
-    assert.equal(stats.schemaVersion, 1);
+    assert.equal(stats.schemaVersion, 2);
     assert.equal(stats.counts.workflows, 1);
     assert.equal(stats.counts.workflowVersions, 1);
 

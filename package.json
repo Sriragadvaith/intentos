@@ -15,7 +15,8 @@
     "demo:prepare": "tsx scripts/prepare-demo.ts",
     "check:nebius": "node --env-file-if-exists=.env.local --import tsx scripts/check-nebius.ts",
     "check:models": "node --env-file-if-exists=.env.local --import tsx scripts/check-models.ts",
-    "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts"
+    "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts",
+    "test:universal": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.universal.config.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

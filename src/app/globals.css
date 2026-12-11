@@ -72,10 +72,48 @@
   }
 }
 
-/* Project Monolith */
-:root { --obsidian:#08090b; --carbon:#101215; --graphite:#191d21; --platinum:#a8afb7; --ivory:#f2efe8; --sage:#82958a; }
+/* Project Monolith & Omega 3D Design System */
+:root {
+  --obsidian:#050607;
+  --carbon:#0C1014;
+  --graphite:#1C2228;
+  --platinum:#F4F6F8;
+  --ivory:#F4F6F8;
+  --silver:#9299A3;
+  --sage:#83FF42;
+  --lime:#D4FF00;
+}
 html { scroll-behavior:smooth; }
 body { background:var(--carbon); color:var(--ivory); }
+
+.omega-world { position:relative; background:var(--obsidian); color:var(--platinum); }
+.omega-stage-backdrop { position:fixed; inset:0; z-index:0; pointer-events:auto; opacity:.94; }
+.omega-fallback { position:relative; width:100%; height:100%; display:grid; place-items:center; }
+.omega-fallback .core-fallback { inset:auto; width:min(55vw,320px); aspect-ratio:1; }
+.omega-hero,.omega-story,.omega-industries-section,.omega-glass-section,.omega-final-scene { position:relative; z-index:2; pointer-events:none; }
+.omega-hero a,.omega-hero button,.omega-story a,.omega-story button,.omega-industries-section a,.omega-industries-section button,.omega-industries-section .industry-card,.omega-final-scene a,.omega-hud-rail,.omega-hud-rail button { pointer-events:auto; }
+.omega-hero { padding-bottom:96px !important; background:radial-gradient(ellipse at 65% 42%,rgba(28,34,40,.42) 0,rgba(12,16,20,.65) 45%,rgba(5,6,7,.85) 85%) !important; }
+.omega-hero-copy { max-width:740px; padding:clamp(18px,3vw,34px); border:1px solid #ffffff1c; background:linear-gradient(155deg,rgba(12,16,20,.82),rgba(5,6,7,.68)); backdrop-filter:blur(16px); border-radius:4px; }
+.omega-cta-primary { background:var(--lime) !important; color:#050607 !important; border-color:var(--lime) !important; box-shadow:0 0 28px rgba(212,255,0,.22); transition:transform .18s ease, box-shadow .18s ease; }
+.omega-cta-primary:hover { background:#e3ff4d !important; transform:translateY(-1px); box-shadow:0 0 36px rgba(212,255,0,.38); }
+.omega-glass-panel { padding:clamp(22px,3vw,36px); border:1px solid #ffffff1f; background:linear-gradient(155deg,rgba(12,16,20,.86),rgba(5,6,7,.76)); backdrop-filter:blur(16px); border-radius:4px; }
+.omega-ascii-panel { position:relative; min-height:260px; height:320px; border:1px solid #ffffff14; background:rgba(12,16,20,.55); border-radius:4px; overflow:hidden; transform:none !important; mask-image:none !important; }
+.omega-ascii-panel canvas { position:absolute; inset:0; z-index:0; }
+.omega-ascii-panel:before,.omega-ascii-panel:after { pointer-events:none; z-index:1; }
+.omega-ascii-badge { position:absolute; bottom:12px; right:14px; z-index:2; font-family:monospace; font-size:12px; letter-spacing:.22em; color:var(--lime); opacity:.85; }
+.omega-hud-rail { position:fixed; right:24px; top:104px; z-index:20; width:246px; flex-direction:column; gap:10px; }
+.omega-hud-card { padding:14px; border:1px solid rgba(212,255,0,.24); background:rgba(5,6,7,.84); backdrop-filter:blur(14px); border-radius:4px; box-shadow:0 10px 32px rgba(0,0,0,.45); }
+.omega-industries-section,.omega-glass-section,.omega-final-scene { background:linear-gradient(180deg,rgba(5,6,7,.88),rgba(12,16,20,.92)) !important; border-top:1px solid #ffffff14; }
+.omega-benchmark { border-top-color:#ffffff24 !important; }
+.omega-benchmark strong { color:var(--platinum); }
+.omega-benchmark small,.omega-benchmark p { color:var(--silver) !important; }
+.omega-benchmark a { color:var(--lime) !important; }
+.industry-card { transition:transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+.industry-card:hover { transform:translateY(-3px); border-color:rgba(212,255,0,.55); box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 22px rgba(212,255,0,.1); }
+.omega-stage-backdrop ~ .omega-story .story-chapter { background:transparent !important; color:var(--platinum) !important; }
+.omega-stage-backdrop ~ .omega-story .chapter-5 .eyebrow { color:var(--lime) !important; }
+.omega-stage-backdrop ~ .omega-story .chapter-5 .chapter-copy>p:last-child { color:#adb4b8 !important; }
+.omega-stage-backdrop ~ .omega-story .chapter-5 .chapter-ascii:before,.omega-stage-backdrop ~ .omega-story .chapter-5 .chapter-ascii:after { border-color:#82958a55 !important; }
 .site-header { position:sticky; top:0; z-index:40; border-bottom:1px solid #ffffff17; background:#08090be8; backdrop-filter:blur(20px); }
 .site-nav { max-width:1540px; margin:auto; min-height:72px; padding:12px clamp(20px,4vw,64px); display:flex; align-items:center; justify-content:space-between; gap:25px; }
 .brand { color:var(--ivory); display:flex; align-items:center; gap:12px; text-decoration:none; font-size:13px; font-weight:700; letter-spacing:.2em; white-space:nowrap; }
@@ -133,10 +171,22 @@ body:has(.website) .site-main { max-width:none; padding:0; }
 .benchmark small { display:block; font-size:11px; letter-spacing:0; font-weight:500; color:#545d60; }
 .benchmark p { width:100%; font-size:11px; color:#545d60; }
 .applications,.team,.final-scene { min-height:75svh; padding:10vh clamp(28px,9vw,160px); }
-.applications>div { max-width:850px; }
-.applications a { display:flex; justify-content:space-between; padding:25px 0; color:var(--ivory); border-top:1px solid #ffffff3a; font-size:clamp(20px,3vw,38px); text-decoration:none; }
-.applications a span { font-size:12px; color:var(--platinum); }
-.applications>div>p { color:var(--platinum); margin-top:28px; max-width:490px; }
+.applications-lead { color:var(--platinum); max-width:620px; margin-bottom:36px; line-height:1.7; }
+.industry-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); gap:18px; width:100%; }
+.industry-card { display:flex; flex-direction:column; justify-content:space-between; gap:14px; padding:24px; border:1px solid #ffffff29; background:linear-gradient(155deg,#1f2526,#101215 70%); color:var(--ivory); min-width:0; }
+.industry-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.industry-icon { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border:1px solid #82958a66; border-radius:8px; color:var(--sage); background:#82958a14; }
+.industry-kicker { font-size:10px; letter-spacing:.18em; color:var(--platinum); font-weight:650; }
+.industry-card h3 { font-size:24px; line-height:1.15; font-weight:520; letter-spacing:-.03em; color:var(--ivory); margin:0; }
+.industry-desc { font-size:13px; line-height:1.55; color:#adb4b8; margin:0; }
+.industry-meta { display:grid; gap:10px; border-top:1px solid #ffffff1a; border-bottom:1px solid #ffffff1a; padding:12px 0; font-size:11.5px; color:var(--platinum); }
+.industry-meta .meta-label { display:block; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--sage); margin-bottom:2px; }
+.industry-meta p { margin:0; line-height:1.45; }
+.industry-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:4px; }
+.industry-open { display:inline-flex; align-items:center; justify-content:center; padding:8px 14px; background:var(--ivory); color:#08090b; font-size:12px; font-weight:650; text-decoration:none; border:1px solid var(--ivory); }
+.industry-open:hover { background:#c9ceca; color:#08090b; }
+.industry-dl { display:inline-flex; align-items:center; padding:7px 11px; border:1px solid #ffffff38; color:var(--ivory); font-size:11px; text-decoration:none; }
+.industry-dl:hover { border-color:var(--sage); color:var(--sage); }
 .team { background:#191d21; }
 .team>div { display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin-top:80px; }
 .team>div p { border-top:1px solid #a8afb766; padding-top:25px; color:#a8afb7; }
@@ -195,7 +245,7 @@ body:has(.website) .site-main { max-width:none; padding:0; }
 .portal-shell .portal-kicker { color:var(--sage); font-size:10px; letter-spacing:.25em; font-weight:650; }
 .portal-shell form { padding:clamp(25px,4vw,52px); border-radius:4px; background:#f2efe8; }
 .portal-shell form label { color:#3d4547; }
-.portal-shell form input,.portal-shell form select { border-radius:3px; }
+.portal-shell form input,.portal-shell form select,.portal-shell form textarea { border-radius:3px; }
 .portal-shell form button { background:#191d21; color:#f2efe8; border-radius:3px; }
 html[data-appearance="light"] body { background:#faf8f3; }
 html[data-appearance="light"] .operation-heading h1,html[data-appearance="light"] .operation-footer a { color:#191d21; }

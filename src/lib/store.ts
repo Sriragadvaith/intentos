@@ -24,7 +24,15 @@ export interface Data {
 }
 
 function defaultVariants(): Record<PortalId, Variant> {
-  return { students: "original", inventory: "original", facilities: "original" };
+  return {
+    students: "original",
+    inventory: "original",
+    facilities: "original",
+    ecommerce: "original",
+    pharmacy: "original",
+    logistics: "original",
+    hr: "original",
+  };
 }
 
 function location() {
@@ -154,8 +162,8 @@ function writeSnapshotToDb(data: Data) {
       db.prepare(`
         INSERT INTO execution_jobs (
           id, workflow_id, workflow_revision, title, portal, status, total, next_index,
-          verified, skipped, failed, logs_json, recoveries_json, intervention_json, created_at, updated_at
-        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          verified, skipped, failed, logs_json, recoveries_json, intervention_json, duration_ms, created_at, updated_at
+        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           status = excluded.status,
           next_index = excluded.next_index,
@@ -165,6 +173,7 @@ function writeSnapshotToDb(data: Data) {
           logs_json = excluded.logs_json,
           recoveries_json = excluded.recoveries_json,
           intervention_json = excluded.intervention_json,
+          duration_ms = COALESCE(excluded.duration_ms, execution_jobs.duration_ms),
           updated_at = excluded.updated_at
       `).run(
         run.id,
@@ -180,6 +189,7 @@ function writeSnapshotToDb(data: Data) {
         JSON.stringify(run.logs),
         JSON.stringify(run.recoveries),
         run.intervention ? JSON.stringify(run.intervention) : null,
+        run.durationMs ?? null,
         run.createdAt || now,
         now,
       );
@@ -208,9 +218,9 @@ function readSnapshotFromDb(): Data {
   const receiptRows = db.prepare("SELECT id, portal, values_json, created_at FROM verification_receipts ORDER BY created_at ASC").all() as Array<{
     id: string; portal: PortalId; values_json: string; created_at: string;
   }>;
-  const jobRows = db.prepare("SELECT id, workflow_id, title, portal, status, total, verified, skipped, failed, logs_json, recoveries_json, intervention_json, created_at FROM execution_jobs ORDER BY created_at DESC LIMIT 100").all() as Array<{
+  const jobRows = db.prepare("SELECT id, workflow_id, title, portal, status, total, verified, skipped, failed, logs_json, recoveries_json, intervention_json, duration_ms, created_at FROM execution_jobs ORDER BY created_at DESC LIMIT 100").all() as Array<{
     id: string; workflow_id: string; title: string; portal: PortalId; status: RunView["status"]; total: number;
-    verified: number; skipped: number; failed: number; logs_json: string; recoveries_json: string; intervention_json: string | null; created_at: string;
+    verified: number; skipped: number; failed: number; logs_json: string; recoveries_json: string; intervention_json: string | null; duration_ms: number | null; created_at: string;
   }>;
 
   const variants = defaultVariants();
@@ -252,6 +262,7 @@ function readSnapshotFromDb(): Data {
       verified: row.verified,
       skipped: row.skipped,
       failed: row.failed,
+      ...(row.duration_ms !== null ? { durationMs: row.duration_ms } : {}),
       logs: JSON.parse(row.logs_json),
       recoveries: JSON.parse(row.recoveries_json),
       ...(row.intervention_json ? { intervention: JSON.parse(row.intervention_json) } : {}),

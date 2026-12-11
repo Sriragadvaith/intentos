@@ -1,20 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { emitEvent } from "./events";
+import { RequestError } from "./http";
 import { proposeFieldMappings } from "./mapper";
 import { generateWorkflow, getAiMetrics } from "./nebius";
-import type { PortalId } from "./portals";
+import { portals, type PortalId } from "./portals";
 import { profileOperation } from "./profiles";
-import { workflowSchema, type Binding, type Recording, type Workflow } from "./workflow";
+import { demonstration, workflowSchema, type Binding, type Recording, type Workflow } from "./workflow";
 
 export type CortexPhase =
   | "Observe"
   | "Understand"
+  | "Decompose"
   | "Plan"
   | "Validate"
   | "Execute"
   | "Verify"
   | "Recover"
-  | "Learn";
+  | "Remember";
 
 export const actionRegistry = {
   navigate: { description: "Navigate to an approved profile path", risk: "low", enabled: true },
@@ -48,11 +51,12 @@ export async function orchestrateWorkflowFromRecording(options: {
   emitEvent("workflow.generation.started", `Orchestrator generating workflow from recording (${options.recording.actions.length} actions).`);
 
   const started = performance.now();
-  step("Understand", "Recognizing user intent and field bindings via Nebius structured output.");
+  step("Understand", "Recognizing user intent and domain context via Nebius structured output.");
+  step("Decompose", `Breaking task into ${options.recording.actions.length} atomic browser operations and dataset bindings.`);
   const workflow = await generateWorkflow(options.recording, options.columns);
   const generationMs = Math.round(performance.now() - started);
 
-  step("Plan", `Structured ${workflow.steps.length}-step workflow plan for portal "${workflow.portal}".`);
+  step("Plan", `Structured ${workflow.steps.length}-step workflow plan for "${workflow.portal}".`);
   const validated = workflowSchema.parse(workflow);
   step("Validate", "Workflow schema, portal contract, and action registry validation passed.");
 
@@ -65,7 +69,7 @@ export async function orchestrateWorkflowFromRecording(options: {
       useNebiusFallback: false,
     });
     if (hybrid.proposals.some((p) => p.source === "memory")) {
-      step("Learn", "Applied approved mapping memory to generated workflow plan.");
+      step("Remember", "Applied approved mapping memory to generated workflow plan.");
     }
   }
 
@@ -79,9 +83,80 @@ export async function orchestrateWorkflowFromRecording(options: {
   return { workflow: validated, trace, generationMs };
 }
 
+export async function learnFromMultipleDemonstrations(options: {
+  recordings: Recording[];
+  columns: string[];
+}): Promise<{
+  workflow: Workflow;
+  varyingFields: string[];
+  constantFields: string[];
+  demonstrationsUsed: number;
+}> {
+  if (options.recordings.length < 2) {
+    throw new RequestError(400, "Select at least two recordings to learn across demonstrations.");
+  }
+  const demos = options.recordings.map((rec) => ({ recording: rec, demo: demonstration(rec) }));
+  const portal = demos[0].demo.portal;
+  if (demos.some((entry) => entry.demo.portal !== portal)) {
+    throw new RequestError(400, "All selected recordings must demonstrate the same portal.");
+  }
+
+  const definition = portals[portal];
+  const varyingFields: string[] = [];
+  const constantFields: string[] = [];
+  const bindings: Record<string, Binding> = {};
+
+  // Auto-map uploaded headers first when available.
+  const autoMapped = options.columns.length > 0
+    ? await proposeFieldMappings({ portal, columns: options.columns, useNebiusFallback: false })
+    : undefined;
+
+  for (const field of definition.fields) {
+    const values = demos.map((d) => d.demo.fields.find((f) => f.target.field === field.key)?.example ?? "");
+    const uniqueValues = new Set(values);
+    if (uniqueValues.size > 1) {
+      varyingFields.push(field.key);
+      const proposed = autoMapped?.mappings[field.key];
+      bindings[field.key] = proposed?.source === "csv" ? proposed : { source: "csv", column: field.key };
+    } else {
+      constantFields.push(field.key);
+      bindings[field.key] = { source: "static", value: values[0] || definition.example[field.key] };
+    }
+  }
+
+  const latest = demos[0].demo;
+  const workflow = workflowSchema.parse({
+    version: 1,
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    source: "demo",
+    recordingId: options.recordings[0].id,
+    portal,
+    title: `${definition.title} · multi-demo (${demos.length} examples)`,
+    intent: `${definition.description} Learned ${varyingFields.length} variable field(s) and ${constantFields.length} constant field(s) across ${demos.length} demonstrations.`,
+    steps: [
+      { action: "navigate", path: latest.path },
+      ...latest.fields.map(({ action, target }) => ({
+        action,
+        target,
+        binding: bindings[target.field] ?? { source: "static" as const, value: "" },
+      })),
+      latest.submit,
+      { action: "verify", condition: "persisted-receipt" },
+    ],
+  });
+
+  emitEvent(
+    "workflow.generation.completed",
+    `Learned workflow "${workflow.title}" from ${demos.length} demonstrations (${varyingFields.length} dynamic, ${constantFields.length} static).`,
+    { payload: { workflowId: workflow.id, varyingFields, constantFields } },
+  );
+  return { workflow, varyingFields, constantFields, demonstrationsUsed: demos.length };
+}
+
 export function getOrchestratorDiagnostics() {
   return {
-    lifecycle: ["Observe", "Understand", "Plan", "Validate", "Execute", "Verify", "Recover", "Learn"] as CortexPhase[],
+    lifecycle: ["Observe", "Understand", "Decompose", "Plan", "Validate", "Execute", "Verify", "Recover", "Remember"] as CortexPhase[],
     actionRegistry,
     aiMetrics: getAiMetrics(),
   };

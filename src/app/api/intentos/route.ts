@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { parseCsv, parseDataset, toSafeCsv, validateRows } from "@/lib/datasets";
-import { backupSqliteDatabase, getDatabaseStats, getDb } from "@/lib/db";
+import { backupSqliteDatabase, getDatabaseStats, getDb, getOperationalAnalytics } from "@/lib/db";
 import { emitEvent, listRecentAuditEvents } from "@/lib/events";
 import { allowRead, errorResponse, localJson, RequestError } from "@/lib/http";
 import { proposeFieldMappings } from "@/lib/mapper";
@@ -14,13 +14,14 @@ import {
   saveApprovedMapping,
 } from "@/lib/memory";
 import { checkNebius, hasNebiusKey, hasPlaceholderKey, modelName } from "@/lib/nebius";
-import { getOrchestratorDiagnostics, orchestrateWorkflowFromRecording } from "@/lib/orchestrator";
+import { getOrchestratorDiagnostics, learnFromMultipleDemonstrations, orchestrateWorkflowFromRecording } from "@/lib/orchestrator";
 import { planFromInstruction } from "@/lib/planner";
 import { portalId } from "@/lib/portals";
 import { listProfiles, registerWebsiteProfile } from "@/lib/profiles";
 import { cancelRun, prepareRun, runHistory, startRun } from "@/lib/runs";
 import { cancelSchedule, createSchedule, listSchedules, tickDueSchedules } from "@/lib/scheduler";
 import { readData, updateData } from "@/lib/store";
+import { instantiateTemplate, workflowTemplates } from "@/lib/templates";
 import { bindingSchema, csvColumn, demoWorkflow, isInputStep, recordingImport, targetId, workflowSchema } from "@/lib/workflow";
 
 export const runtime = "nodejs";
@@ -48,7 +49,9 @@ const command = z.discriminatedUnion("operation", [
     workflowId: z.uuid().optional(),
   }),
   z.strictObject({ operation: z.literal("generate"), recordingId: z.uuid(), columns: z.array(csvColumn).max(32) }),
+  z.strictObject({ operation: z.literal("generate-multi"), recordingIds: z.array(z.uuid()).min(2).max(10), columns: z.array(csvColumn).max(32).optional() }),
   z.strictObject({ operation: z.literal("demo-workflow"), portal: portalId }),
+  z.strictObject({ operation: z.literal("load-template"), templateId: z.string().min(2).max(64) }),
   z.strictObject({
     operation: z.literal("save-mapping"),
     workflowId: z.uuid(),
@@ -144,7 +147,9 @@ export async function GET(request: Request) {
       schedules: listSchedules(),
       auditEvents: listRecentAuditEvents(30),
       db: getDatabaseStats(),
+      analytics: getOperationalAnalytics(),
       orchestrator: getOrchestratorDiagnostics(),
+      templates: workflowTemplates,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
@@ -227,8 +232,24 @@ export async function POST(request: Request) {
         await updateData((data) => { data.workflows.unshift(workflow); });
         return Response.json(workflow, { status: 201 });
       }
+      case "generate-multi": {
+        const allRecordings = (await readData()).recordings;
+        const selected = input.recordingIds.map((id) => allRecordings.find((r) => r.id === id)).filter((r): r is NonNullable<typeof r> => Boolean(r));
+        if (selected.length < 2) throw new RequestError(404, "Select at least two saved recordings.");
+        const learned = await learnFromMultipleDemonstrations({
+          recordings: selected,
+          columns: [...new Set(input.columns ?? [])],
+        });
+        await updateData((data) => { data.workflows.unshift(learned.workflow); });
+        return Response.json(learned, { status: 201 });
+      }
       case "demo-workflow": {
         const workflow = demoWorkflow(input.portal);
+        await updateData((data) => { data.workflows.unshift(workflow); });
+        return Response.json(workflow, { status: 201 });
+      }
+      case "load-template": {
+        const workflow = instantiateTemplate(input.templateId);
         await updateData((data) => { data.workflows.unshift(workflow); });
         return Response.json(workflow, { status: 201 });
       }

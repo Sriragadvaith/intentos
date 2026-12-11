@@ -7,10 +7,12 @@ import type { WorkflowVersionRecord } from "@/lib/memory";
 import type { NaturalLanguagePlan } from "@/lib/planner";
 import { portals, type PortalId } from "@/lib/portals";
 import type { RunView } from "@/lib/run-model";
+import { workflowTemplates } from "@/lib/templates";
 import type { Binding, Recording, Workflow } from "@/lib/workflow";
 import { downloadJson, downloadText } from "./download";
 import { IntentCore } from "./intent-core";
 import { RunDetails } from "./run-details";
+import { EcosystemCanvas, type PipelinePhase } from "@/components/omega/ecosystem-canvas";
 
 interface Snapshot {
   recordings: Recording[];
@@ -86,6 +88,8 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState("");
   const [examplePortal, setExamplePortal] = useState<PortalId>("students");
+  const [templateId, setTemplateId] = useState<string>(workflowTemplates[0]?.id ?? "bulk-product-listing");
+  const [showEcosystem, setShowEcosystem] = useState(false);
   const show = (...sections: string[]) => section === "dashboard" || sections.includes(section);
 
   useEffect(() => {
@@ -428,7 +432,81 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
             >
               Check Nebius connection
             </button>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={showEcosystem}
+              onClick={() => setShowEcosystem((v) => !v)}
+            >
+              {showEcosystem ? "Hide 3D Ecosystem" : "3D Ecosystem Map"}
+            </button>
           </div>
+        </section>
+      )}
+
+      {show("intelligence", "execution", "datasets") && (
+        <section aria-label="Pipeline telemetry status" className="rounded-2xl border border-white/10 bg-[#0C1014] px-5 py-3.5 text-[#F4F6F8]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tracking-wider">
+            <span className="text-[#9299A3]">
+              REAL-TIME PIPELINE ·{" "}
+              <strong className="text-[#D4FF00]">
+                {error || offline
+                  ? "FAILED"
+                  : runs.some((r) => r.status === "paused")
+                    ? "PAUSED FOR APPROVAL"
+                    : active
+                      ? "PROCESSING"
+                      : busy
+                        ? busy.toUpperCase()
+                        : runs[0]?.status === "completed"
+                          ? "VERIFIED COMPLETE"
+                          : csv && workflow
+                            ? "VALIDATED READY"
+                            : csv
+                              ? "DATASET INGESTED"
+                              : "IDLE"}
+              </strong>
+            </span>
+            <div className="flex flex-wrap gap-2 text-[10px]">
+              {[
+                ["1. INGEST", Boolean(csv) || /Reading|Importing/i.test(busy)],
+                ["2. MAP / VALIDATE", Boolean(workflow && csv) || /mapping|Learning|Planning|Generating/i.test(busy)],
+                ["3. HUMAN GATE", Boolean(preview) || runs.some((r) => r.status === "running" || r.status === "completed")],
+                ["4. EXECUTE", active || runs.some((r) => r.status === "completed" || r.status === "paused")],
+                ["5. RECEIPTS", runs.some((r) => r.verified > 0)],
+              ].map(([stageLabel, reached]) => (
+                <span
+                  key={String(stageLabel)}
+                  className={`rounded-full border px-2.5 py-0.5 ${
+                    reached ? "border-[#D4FF00]/55 bg-[#D4FF00]/12 text-[#D4FF00]" : "border-white/12 text-[#9299A3]"
+                  }`}
+                >
+                  {stageLabel}
+                </span>
+              ))}
+            </div>
+          </div>
+          {showEcosystem && (
+            <div className="mt-3 h-72 w-full overflow-hidden rounded-xl border border-white/15 bg-[#050607]">
+              <EcosystemCanvas
+                scrollDriven={false}
+                activePortal={workflow?.portal ?? examplePortal}
+                pipelinePhase={
+                  (error || offline
+                    ? "failed"
+                    : runs.some((r) => r.status === "paused")
+                      ? "paused"
+                      : active
+                        ? "processing"
+                        : busy
+                          ? "validating"
+                          : runs[0]?.status === "completed"
+                            ? "completed"
+                            : "idle") as PipelinePhase
+                }
+              />
+            </div>
+          )}
         </section>
       )}
 
@@ -506,12 +584,48 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f5f5f7] text-xs font-semibold text-[#1d1d1f]">2</span>
                     <h2>CSV, Excel & JSON data</h2>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs font-medium">
+                  <div className="flex flex-wrap gap-1.5 text-xs font-medium">
                     <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/students.csv" download>
                       Student sample · 10 records
                     </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/students.xlsx" download>
+                      Students XLSX
+                    </a>
                     <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/inventory.csv" download>
                       Inventory sample · 10 records
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/inventory.xlsx" download>
+                      Inventory XLSX
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/facilities.csv" download>
+                      Facility CSV
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/facilities.xlsx" download>
+                      Facility XLSX
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/ecommerce.csv" download>
+                      E-commerce CSV
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/ecommerce.xlsx" download>
+                      E-commerce XLSX
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/pharmacy.csv" download>
+                      Pharmacy CSV
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/pharmacy.xlsx" download>
+                      Pharmacy XLSX
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/logistics.csv" download>
+                      Logistics CSV
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/logistics.xlsx" download>
+                      Logistics XLSX
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/hr.csv" download>
+                      HR CSV
+                    </a>
+                    <a className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[#0066cc] no-underline hover:bg-[#e8e8ed]" href="/samples/hr.xlsx" download>
+                      HR XLSX
                     </a>
                   </div>
                 </div>
@@ -635,17 +749,39 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f5f5f7] text-xs font-semibold text-[#1d1d1f]">3</span>
               <h2>Workflows</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
               <button
                 disabled={!recordingId || !snapshot?.nebius.configured || locked}
                 onClick={() => createWorkflow("generate", { recordingId, columns: csv?.columns ?? [] })}
               >
                 Generate from recording
               </button>
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/[0.08] bg-[#f5f5f7] p-1 pl-3 sm:rounded-full">
+              {recordings.length >= 2 && (
+                <button
+                  className="secondary"
+                  disabled={locked}
+                  onClick={() =>
+                    runTask("Learning across demonstrations", async () => {
+                      const chosen = selectedRecording
+                        ? [selectedRecording, ...recordings.filter((r) => r.id !== selectedRecording.id && r.actions[0]?.action === "navigate" && selectedRecording.actions[0]?.action === "navigate" && r.actions[0].path === selectedRecording.actions[0].path)].slice(0, 5)
+                        : recordings.slice(0, 2);
+                      const res = await api<{ workflow: Workflow; demonstrationsUsed: number; varyingFields: string[] }>("generate-multi", {
+                        recordingIds: chosen.map((r) => r.id),
+                        columns: csv?.columns ?? [],
+                      });
+                      setSnapshot((prev) => (prev ? { ...prev, workflows: [res.workflow, ...prev.workflows] } : prev));
+                      chooseWorkflow(res.workflow);
+                      setMessage(`Learned workflow from ${res.demonstrationsUsed} demonstrations (${res.varyingFields.length} dynamic fields).`);
+                    })
+                  }
+                >
+                  Learn from multiple demos
+                </button>
+              )}
+              <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 rounded-2xl border border-black/[0.08] bg-[#f5f5f7] p-1 pl-3 sm:w-auto sm:rounded-full">
                 <select
                   aria-label="Demo template portal"
-                  className="!border-0 !bg-transparent !py-1 !pl-0 !pr-6 !text-xs !font-medium !shadow-none focus:!ring-0"
+                  className="w-full min-w-0 max-w-full truncate sm:w-auto !border-0 !bg-transparent !py-1 !pl-0 !pr-6 !text-xs !font-medium !shadow-none focus:!ring-0"
                   value={examplePortal}
                   disabled={locked}
                   onChange={(event) => setExamplePortal(event.target.value as PortalId)}
@@ -653,6 +789,10 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
                   <option value="students">Student template</option>
                   <option value="inventory">Inventory template</option>
                   <option value="facilities">Facility booking template</option>
+                  <option value="ecommerce">E-commerce template</option>
+                  <option value="pharmacy">Pharmacy inventory template</option>
+                  <option value="logistics">Logistics dispatch template</option>
+                  <option value="hr">HR onboarding template</option>
                 </select>
                 <button
                   className="secondary !border-0 !py-1.5 !text-xs"
@@ -660,6 +800,28 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
                   onClick={() => createWorkflow("demo-workflow", { portal: examplePortal })}
                 >
                   Load demo template
+                </button>
+              </div>
+              <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 rounded-2xl border border-black/[0.08] bg-[#f5f5f7] p-1 pl-3 sm:w-auto sm:rounded-full">
+                <select
+                  aria-label="Starter workflow template"
+                  className="w-full min-w-0 max-w-full truncate sm:w-auto !border-0 !bg-transparent !py-1 !pl-0 !pr-6 !text-xs !font-medium !shadow-none focus:!ring-0"
+                  value={templateId}
+                  disabled={locked}
+                  onChange={(event) => setTemplateId(event.target.value)}
+                >
+                  {workflowTemplates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.industry} · {template.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="secondary !border-0 !py-1.5 !text-xs"
+                  disabled={locked}
+                  onClick={() => createWorkflow("load-template", { templateId })}
+                >
+                  Load template
                 </button>
               </div>
             </div>

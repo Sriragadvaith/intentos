@@ -5,7 +5,7 @@ import { RequestError } from "./http";
 import { proposeFieldMappings, type MappingProposal } from "./mapper";
 import { getApprovedMapping } from "./memory";
 import { completeJson, hasNebiusKey } from "./nebius";
-import { elementId, portalPath, portals, type PortalId } from "./portals";
+import { demoPortalIds, elementId, portalPath, portals, type PortalId } from "./portals";
 import { looksLikeSecret, safeText } from "./privacy";
 import { workflowSchema, type Workflow } from "./workflow";
 
@@ -21,19 +21,51 @@ export interface NaturalLanguagePlan {
 }
 
 const nlIntentSchema = z.strictObject({
-  portal: z.enum(["students", "inventory", "facilities", "unsupported"]),
+  portal: z.enum([...demoPortalIds, "unsupported"]),
   title: z.string().trim().min(1).max(120),
   intent: z.string().trim().min(1).max(300),
   staticOverrides: z.record(z.string(), z.string().max(120)).optional(),
   missingDetails: z.array(z.string().max(160)).max(6).optional(),
 });
 
+const industryKeywords: Record<PortalId, string[]> = {
+  students: ["student", "students", "enroll", "enrollment", "registration", "course", "program", "academic", "semester"],
+  inventory: ["inventory", "stock", "sku", "warehouse", "goods", "quantities", "quantity"],
+  facilities: ["facility", "facilities", "lab", "labs", "room", "booking", "reserve", "reservation", "cleanroom", "robotics"],
+  ecommerce: ["ecommerce", "e-commerce", "product", "products", "catalog", "storefront", "price", "listing", "shop"],
+  pharmacy: ["pharmacy", "medicine", "medicines", "batch", "expiry", "expiration", "supplier", "vault", "saline"],
+  logistics: ["logistics", "shipment", "shipments", "waybill", "freight", "package", "weight", "delivery", "dispatch"],
+  hr: ["hr", "employee", "employees", "onboard", "onboarding", "staff", "department", "designation", "joining"],
+};
+
 function inferPortalFromInstruction(instruction: string): PortalId | "unsupported" {
-  const lower = instruction.toLowerCase();
-  if (/\b(students?|enroll|enrollment|registration|course|program|academic|semester)\b/.test(lower)) return "students";
-  if (/\b(inventory|stock|sku|warehouse|product|quantity|quantities|items?)\b/.test(lower)) return "inventory";
-  if (/\b(facility|facilities|labs?|rooms?|bookings?|reserve|reservation|cleanroom|robotics)\b/.test(lower)) return "facilities";
-  return "unsupported";
+  const tokens = new Set(
+    instruction
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, " ")
+      .trim()
+      .split(/\s+/),
+  );
+  let bestPortal: PortalId | undefined;
+  let bestScore = 0;
+
+  for (const id of demoPortalIds) {
+    const def = portals[id];
+    const keywords = new Set([
+      ...industryKeywords[id],
+      ...def.fields.map((f) => f.key.toLowerCase()),
+      ...def.title.toLowerCase().split(/\s+/),
+    ]);
+    let score = 0;
+    for (const kw of keywords) {
+      if (tokens.has(kw)) score++;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestPortal = id;
+    }
+  }
+  return bestScore > 0 && bestPortal ? bestPortal : "unsupported";
 }
 
 export async function planFromInstruction(options: {
@@ -55,12 +87,13 @@ export async function planFromInstruction(options: {
   if (options.useNebius !== false && hasNebiusKey()) {
     try {
       const parsed = await completeJson(
-        'Classify the user automation request against the supported local profiles (students, inventory, facilities) or "unsupported" if outside scope (external sites, passwords, CAPTCHAs, deletions, or unrelated tasks). Never invent missing values. List any missing required details in missingDetails.',
+        'Classify the user automation request against the supported local website profiles or "unsupported" if outside scope (external sites, passwords, CAPTCHAs, deletions, clinical prescribing, payments, or unrelated tasks). Never invent missing values. List any missing required details in missingDetails.',
         {
           instruction,
           availableColumns: columns,
           profiles: Object.entries(portals).map(([id, def]) => ({
             id,
+            industry: def.industry,
             title: def.title,
             description: def.description,
             fields: def.fields.map((f) => ({ key: f.key, label: f.label, type: f.type, options: f.options })),
@@ -74,7 +107,7 @@ export async function planFromInstruction(options: {
       if (parsed.staticOverrides) staticOverrides = parsed.staticOverrides;
       if (parsed.missingDetails?.length) missingDetails.push(...parsed.missingDetails);
     } catch {
-      // Fall back to deterministic classifier below if Nebius is unavailable or returns non-matching JSON.
+      // Deterministic industry-agnostic keyword scoring fallback remains active.
     }
   }
 
@@ -83,10 +116,10 @@ export async function planFromInstruction(options: {
       supported: false,
       proposals: [],
       missingDetails: [
-        "Specify one of the supported local environments: Student registration, Inventory management, or Lab facility booking.",
+        "Specify an authorized environment (e.g., e-commerce, pharmacy stock, logistics, HR, education, inventory, or facility booking).",
       ],
       ambiguousFields: [],
-      explanation: "IntentOS only plans actions for explicitly authorized local profiles and never executes unsupported external tasks.",
+      explanation: "IntentOS only plans actions for explicitly authorized profiles and never executes unsupported external or unsafe operations.",
       requiresApproval: true,
     };
   }
@@ -101,7 +134,6 @@ export async function planFromInstruction(options: {
     useNebiusFallback: options.useNebius !== false,
   });
 
-  // Apply explicit static overrides extracted from the instruction when valid.
   for (const field of definition.fields) {
     const override = staticOverrides[field.key];
     const current = mappingResult.mappings[field.key];
@@ -121,13 +153,15 @@ export async function planFromInstruction(options: {
 
   const steps: Workflow["steps"] = [{ action: "navigate", path: portalPath(portal) }];
   for (const field of definition.fields) {
+    const action = field.type === "select" ? "select" : field.type === "checkbox" ? "check" : "type";
+    const tag = field.type === "select" ? "select" : field.type === "textarea" ? "textarea" : "input";
     steps.push({
-      action: field.type === "select" ? "select" : field.type === "checkbox" ? "check" : "type",
+      action,
       target: {
         id: elementId(portal, field.key, "original"),
         name: field.label,
         field: field.key,
-        tag: field.type === "select" ? "select" : "input",
+        tag,
         type: field.type,
       },
       binding: mappingResult.mappings[field.key] ?? { source: "static", value: "" },
@@ -170,8 +204,8 @@ export async function planFromInstruction(options: {
     missingDetails: [...new Set(missingDetails)],
     ambiguousFields: mappingResult.ambiguousFields,
     explanation: missingDetails.length
-      ? `Drafted a ${definition.title} workflow. Supply the missing details below and review submissions before approval.`
-      : `Drafted and validated a ${definition.title} workflow. Review submissions and explicitly approve before execution.`,
+      ? `Drafted a ${definition.title} (${definition.industry}) workflow. Supply the missing details and review submissions before approval.`
+      : `Drafted and validated a ${definition.title} (${definition.industry}) workflow. Review submissions and approve before execution.`,
     requiresApproval: true,
   };
 }

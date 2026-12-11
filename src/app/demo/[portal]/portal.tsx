@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { elementId, portals, type PortalId, type Variant } from "@/lib/portals";
+import { elementId, portals, type Field, type PortalId, type Variant } from "@/lib/portals";
 
 export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initialVariant: Variant }) {
   const [variant, setVariant] = useState(initialVariant);
@@ -20,7 +20,9 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
     try {
       const next = changed ? "original" : "changed";
       const response = await fetch(`/api/demo/${portal}/variant`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ variant: next }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ variant: next }),
       });
       if (!response.ok) {
         const result = await response.json();
@@ -50,7 +52,9 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
     setReceipt(undefined);
     try {
       const response = await fetch(`/api/demo/${portal}/submit`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -63,12 +67,79 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
     }
   }
 
+  function renderField(field: Field) {
+    const id = elementId(portal, field.key, variant);
+    const commonProps = {
+      id,
+      name: field.key,
+      ...(definition.generalized ? {} : { "data-intentos-field": field.key }),
+      className: field.type === "checkbox" ? "h-4 w-4" : "mt-1.5 w-full",
+    };
+
+    if (field.type === "checkbox") {
+      return (
+        <div key={field.key} className="flex items-center gap-2.5 sm:col-span-2">
+          <input {...commonProps} type="checkbox" />
+          <label htmlFor={id} className="!mb-0 cursor-pointer">
+            {changed ? field.changedLabel : field.label}
+          </label>
+        </div>
+      );
+    }
+
+    return (
+      <div key={field.key} className={field.type === "textarea" ? "sm:col-span-2" : undefined}>
+        <label htmlFor={id}>{changed ? field.changedLabel : field.label}</label>
+        {field.options ? (
+          <select {...commonProps} required defaultValue="">
+            <option value="" disabled>Choose an option</option>
+            {field.options.map((option) => (
+              <option key={option}>{option}</option>
+            ))}
+          </select>
+        ) : field.type === "textarea" ? (
+          <textarea
+            {...commonProps}
+            required
+            rows={3}
+            placeholder={field.placeholder}
+            maxLength={300}
+          />
+        ) : (
+          <input
+            {...commonProps}
+            required
+            type={field.type}
+            step={field.semanticType === "currency" ? "0.01" : undefined}
+            placeholder={field.placeholder}
+            autoComplete="off"
+            maxLength={120}
+            min={field.type === "number" ? 0 : undefined}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const misleadingButtonText: Partial<Record<PortalId, string>> = {
+    facilities: "Clear draft",
+    ecommerce: "Save draft",
+    pharmacy: "Reset batch filter",
+    logistics: "Print manifest",
+    hr: "Preview badge",
+  };
+
   return (
     <div className="portal-shell mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <p className="portal-kicker">INTENTOS / CONTROLLED {portal === "students" ? "UNIVERSITY" : portal === "inventory" ? "OPERATIONS" : "GENERALIZED"} ENVIRONMENT</p>
+        <p className="portal-kicker">INTENTOS / {definition.industry.toUpperCase()} ENVIRONMENT</p>
         <h1>{definition.title}</h1>
-        <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data in this demo.</p>
+        <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data only.</p>
+        {definition.disclaimer && (
+          <p className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium text-amber-950">
+            {definition.disclaimer}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button type="button" className="secondary" onClick={changeLayout} disabled={busy}>
             {changed ? "Restore original layout" : "Change portal layout"}
@@ -85,53 +156,52 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
         onSubmit={submit}
         className={definition.generalized && changed ? "panel ring-1 ring-white/10" : "panel"}
       >
-        {definition.generalized && changed && (
-          <p className="text-xs text-[#86868b]">Facility layout updated · standard HTML semantics active (no custom data-intentos attributes).</p>
+        {definition.generalized && (
+          <p className="text-xs text-[#86868b]">
+            {changed
+              ? `Layout mutated (${definition.layoutStyle}) · standard HTML semantics active (no custom data-intentos attributes).`
+              : `Standard HTML semantics (${definition.layoutStyle}) · no shared custom semantic attributes.`}
+          </p>
         )}
-        <div className={changed ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
-          {fields.map((field) => {
-            const id = elementId(portal, field.key, variant);
-            const commonProps = {
-              id,
-              name: field.key,
-              ...(definition.generalized ? {} : { "data-intentos-field": field.key }),
-              className: field.type === "checkbox" ? "h-4 w-4" : "mt-1.5 w-full",
-            };
-            if (field.type === "checkbox") {
-              return (
-                <div key={field.key} className="flex items-center gap-2.5 sm:col-span-2">
-                  <input {...commonProps} type="checkbox" />
-                  <label htmlFor={id} className="!mb-0 cursor-pointer">{changed ? field.changedLabel : field.label}</label>
-                </div>
-              );
-            }
-            return (
-              <div key={field.key}>
-                <label htmlFor={id}>{changed ? field.changedLabel : field.label}</label>
-                {field.options ? (
-                  <select {...commonProps} required defaultValue="">
-                    <option value="" disabled>Choose an option</option>
-                    {field.options.map((option) => <option key={option}>{option}</option>)}
-                  </select>
-                ) : (
-                  <input
-                    {...commonProps}
-                    required
-                    type={field.type}
-                    placeholder={field.placeholder}
-                    autoComplete="off"
-                    maxLength={120}
-                    min={field.type === "number" ? 0 : undefined}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+
+        {definition.layoutStyle === "ecommerce-sections" && !changed ? (
+          <div className="space-y-5">
+            <fieldset className="grid gap-4 rounded-xl border border-black/10 p-4 sm:grid-cols-2">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-[#515154]">Catalog identity</legend>
+              {fields.slice(0, 3).map(renderField)}
+            </fieldset>
+            <fieldset className="grid gap-4 rounded-xl border border-black/10 p-4 sm:grid-cols-2">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-[#515154]">Pricing &amp; details</legend>
+              {fields.slice(3).map(renderField)}
+            </fieldset>
+          </div>
+        ) : definition.layoutStyle === "pharmacy-admin" && !changed ? (
+          <div className="grid gap-4 rounded-xl bg-black/[0.02] p-3 sm:grid-cols-2">
+            {fields.map(renderField)}
+          </div>
+        ) : definition.layoutStyle === "logistics-dispatch" && !changed ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {fields.map(renderField)}
+          </div>
+        ) : definition.layoutStyle === "hr-onboarding" && !changed ? (
+          <div className="space-y-4">
+            <section className="grid gap-4 sm:grid-cols-2">
+              {fields.slice(0, 2).map(renderField)}
+            </section>
+            <section className="grid gap-4 border-t border-black/[0.06] pt-4 sm:grid-cols-3">
+              {fields.slice(2).map(renderField)}
+            </section>
+          </div>
+        ) : (
+          <div className={changed ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+            {fields.map(renderField)}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2.5 pt-2">
-          {definition.generalized && changed && (
+          {definition.generalized && changed && misleadingButtonText[portal] && (
             <button type="button" className="secondary" onClick={() => setError("")}>
-              Clear draft
+              {misleadingButtonText[portal]}
             </button>
           )}
           <button

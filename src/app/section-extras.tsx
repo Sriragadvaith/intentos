@@ -6,7 +6,10 @@ import type { RecoveryMemoryRecord } from "@/lib/memory";
 import type { WebsiteProfile } from "@/lib/profiles";
 import type { RunView } from "@/lib/run-model";
 import type { ScheduleRecord } from "@/lib/scheduler";
+import { workflowTemplates } from "@/lib/templates";
 import type { Recording, Workflow } from "@/lib/workflow";
+import { IndustryCards } from "./industry-cards";
+import { omegaAudio } from "@/components/omega/audio";
 
 interface State {
   recordings: Recording[];
@@ -19,6 +22,17 @@ interface State {
   schedules?: ScheduleRecord[];
   auditEvents?: Array<{ id: string; type: string; severity: string; message: string; at: string }>;
   db?: { engine: string; schemaVersion: number; counts: Record<string, number> };
+  analytics?: {
+    receiptsByPortal: Record<string, number>;
+    totalJobs: number;
+    totalVerified: number;
+    totalSkipped: number;
+    totalFailed: number;
+    avgDurationMs: number;
+    savedRecoveryPatterns: number;
+    recoveryMemoryReuses: number;
+    datasetsCount: number;
+  };
   orchestrator?: { lifecycle: string[]; aiMetrics: { calls: number; tokens: number; totalElapsedMs: number; maxCallsPerMinute: number } };
 }
 
@@ -28,9 +42,14 @@ export function SectionExtras({ section }: { section: string }) {
   const [notice, setNotice] = useState("");
   const [quality, setQuality] = useState("balanced");
   const [appearance, setAppearance] = useState("dark");
+  const [audioOn, setAudioOn] = useState(false);
   const [schedWorkflow, setSchedWorkflow] = useState("");
   const [schedName, setSchedName] = useState("");
   const [schedApproved, setSchedApproved] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileOrigin, setProfileOrigin] = useState("http://127.0.0.1:3000");
+  const [profilePath, setProfilePath] = useState("/demo/facilities");
+  const [profileConsent, setProfileConsent] = useState(false);
 
   async function postOp(operation: string, payload: object = {}) {
     setError("");
@@ -50,6 +69,7 @@ export function SectionExtras({ section }: { section: string }) {
     try {
       setQuality(localStorage.getItem("intentos-quality") || "balanced");
       setAppearance(localStorage.getItem("intentos-appearance") || "dark");
+      setAudioOn(omegaAudio.syncFromStorage());
     } catch {}
     if (["demos", "docs", "settings"].includes(section)) return () => controller.abort();
     const refresh = () =>
@@ -71,25 +91,11 @@ export function SectionExtras({ section }: { section: string }) {
 
   if (section === "demos") {
     return (
-      <div className="portal-choices">
-        <Link href="/demo/students">
-          <span>01 / UNIVERSITY</span>
-          <strong>Student registration</strong>
-          <small>Open portal ↗</small>
-        </Link>
-        <Link href="/demo/inventory">
-          <span>02 / OPERATIONS</span>
-          <strong>Inventory management</strong>
-          <small>Open portal ↗</small>
-        </Link>
-        <Link href="/demo/facilities">
-          <span>03 / GENERALIZED HTML</span>
-          <strong>Lab facility booking</strong>
-          <small>Open standard HTML portal ↗</small>
-        </Link>
-        <p>
-          Change a portal layout after creating a workflow to exercise selector recovery.{" "}
-          <Link href="/samples/students.csv">Student CSV</Link> · <Link href="/samples/inventory.csv">Inventory CSV</Link>
+      <div className="space-y-6">
+        <IndustryCards />
+        <p className="text-xs leading-relaxed text-[#a8afb7]">
+          Every industry portal runs through the same core IntentOS orchestrator, dataset mapper, and verification runner.
+          Toggle Changed layout inside any portal after generating a workflow to test self-healing and recovery memory.
         </p>
       </div>
     );
@@ -100,7 +106,7 @@ export function SectionExtras({ section }: { section: string }) {
       <div className="field-notes">
         <article>
           <h2>01. Observe</h2>
-          <p>Install the unpacked extension from the local extension folder at chrome://extensions. Open any authorized portal, start recording, complete one synthetic form and export JSON.</p>
+          <p>Install the unpacked Chrome MV3 extension across all seven local industry portals (E-commerce, Pharmacy, Logistics, HR, Education, Inventory, Operations). Start recording, complete one synthetic form and export JSON.</p>
         </article>
         <article>
           <h2>02. Understand</h2>
@@ -145,7 +151,7 @@ export function SectionExtras({ section }: { section: string }) {
         <h2>Rendering quality</h2>
         <p>Preferences are stored in this browser. The automation engine is unaffected.</p>
         <div role="group" aria-label="Rendering quality">
-          {["ultra", "balanced", "lightweight"].map((mode) => (
+          {["ultra", "high", "balanced", "performance", "lightweight"].map((mode) => (
             <button
               key={mode}
               aria-pressed={quality === mode}
@@ -157,6 +163,17 @@ export function SectionExtras({ section }: { section: string }) {
               {mode}
             </button>
           ))}
+        </div>
+        <h2>Optional Web Audio telemetry</h2>
+        <p>Muted by default. Enable subtle synthesized feedback tones for 3D interactions.</p>
+        <div role="group" aria-label="Audio preference">
+          <button
+            type="button"
+            aria-pressed={audioOn}
+            onClick={() => setAudioOn(omegaAudio.setEnabled(!audioOn))}
+          >
+            {audioOn ? "Sound enabled" : "Muted (default)"}
+          </button>
         </div>
         <p>Reduced motion follows your operating system preference. Choose lightweight to disable WebGL on the next page load.</p>
       </div>
@@ -202,14 +219,19 @@ export function SectionExtras({ section }: { section: string }) {
   }
 
   if (section === "analytics") {
+    const a = data.analytics;
+    const portalBreakdown = Object.entries(a?.receiptsByPortal ?? {})
+      .map(([portal, count]) => `${portal}: ${count}`)
+      .join(" · ");
     return (
       <div className="metric-ledger">
-        <p>Current local SQLite store (schema v{data.db?.schemaVersion ?? 1})</p>
-        <strong>{data.runs.reduce((n, r) => n + r.verified, 0)} <span>verified submissions</span></strong>
-        <strong>{data.runs.reduce((n, r) => n + r.skipped, 0)} <span>duplicate rows skipped</span></strong>
-        <strong>{data.runs.reduce((n, r) => n + r.recoveries.filter((x) => x.result === "repaired").length, 0)} <span>validated repairs</span></strong>
+        <p>Live operational analytics · SQLite schema v{data.db?.schemaVersion ?? 1}</p>
+        <strong>{a?.totalVerified ?? data.runs.reduce((n, r) => n + r.verified, 0)} <span>verified submissions</span></strong>
+        <strong>{a?.totalSkipped ?? data.runs.reduce((n, r) => n + r.skipped, 0)} <span>duplicate rows skipped</span></strong>
+        <strong>{a?.recoveryMemoryReuses ?? 0} <span>recovery memory reuses (0 AI calls)</span></strong>
+        <strong>{a?.avgDurationMs ?? 0} ms <span>average job duration ({a?.totalJobs ?? 0} jobs)</span></strong>
         <strong>{data.orchestrator?.aiMetrics.calls ?? 0} <span>AI calls ({data.orchestrator?.aiMetrics.tokens ?? 0} tokens)</span></strong>
-        <p>Historical controlled prototype · 40 distinct receipts, 11 repaired controls and 20 skipped duplicate rows on 11 December 2026.</p>
+        <p>Persisted receipts by portal: {portalBreakdown || "none yet"} · Saved datasets: {a?.datasetsCount ?? 0} · Validated recovery patterns: {a?.savedRecoveryPatterns ?? 0}</p>
       </div>
     );
   }
@@ -224,7 +246,36 @@ export function SectionExtras({ section }: { section: string }) {
         <p>Stored records · {data.db?.counts.receipts ?? 0} receipts · {data.db?.counts.workflows ?? 0} workflows · {data.db?.counts.workflowVersions ?? 0} revisions · {data.db?.counts.recoveryDecisions ?? 0} recovery memories</p>
         <p>Orchestrator lifecycle · {data.orchestrator?.lifecycle.join(" → ")}</p>
         <p>Website profiles · {(data.profiles ?? []).map((p) => `${p.name} (${p.origin}${p.allowedPaths[0]}, external=${p.externalEnabled})`).join(" · ")}</p>
-        <div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <input aria-label="Profile name" placeholder="Profile name" value={profileName} onChange={(e) => setProfileName(e.target.value)} />
+          <input aria-label="Profile origin" placeholder="http://127.0.0.1:3000" value={profileOrigin} onChange={(e) => setProfileOrigin(e.target.value)} />
+          <input aria-label="Profile path" placeholder="/demo/facilities" value={profilePath} onChange={(e) => setProfilePath(e.target.value)} />
+          <label className="flex items-center gap-1.5 text-xs">
+            <input type="checkbox" checked={profileConsent} onChange={(e) => setProfileConsent(e.target.checked)} />
+            Authorize local origin
+          </label>
+          <button
+            type="button"
+            className="secondary"
+            disabled={!profileName.trim() || !profileConsent}
+            onClick={() => {
+              void postOp("register-profile", {
+                name: profileName.trim(),
+                origin: profileOrigin.trim(),
+                allowedPaths: [profilePath.trim()],
+                userConsent: true,
+              })
+                .then(async () => {
+                  setProfileName("");
+                  setProfileConsent(false);
+                  setNotice("Registered permissioned local website profile (external sites remain disabled).");
+                  setData(await fetch("/api/intentos").then((r) => r.json()));
+                })
+                .catch((e: Error) => setError(e.message));
+            }}
+          >
+            Register profile
+          </button>
           <button
             type="button"
             className="secondary"
@@ -255,27 +306,55 @@ export function SectionExtras({ section }: { section: string }) {
 
   if (section === "dashboard") {
     return (
-      <div className="metric-ledger">
-        <p>Workspace snapshot</p>
-        <strong>{data.recordings.length} <span>recordings</span></strong>
-        <strong>{data.workflows.length} <span>workflows</span></strong>
-        <strong>{data.runs.filter((r) => r.status === "paused").length} <span>awaiting intervention</span></strong>
+      <div className="space-y-8">
+        <div className="metric-ledger">
+          <p>Workspace snapshot</p>
+          <strong>{data.recordings.length} <span>recordings</span></strong>
+          <strong>{data.workflows.length} <span>workflows</span></strong>
+          <strong>{data.runs.filter((r) => r.status === "paused").length} <span>awaiting intervention</span></strong>
+        </div>
+        <div className="space-y-3">
+          <p className="eyebrow">AUTHORIZED INDUSTRY PORTALS · 01 — 07</p>
+          <IndustryCards compact />
+        </div>
       </div>
     );
   }
 
   if (section === "workflows") {
     return (
-      <div className="detail-ledger">
-        <h2>Saved workflows</h2>
-        {data.workflows.map((w) => (
-          <details key={w.id}>
-            <summary>{w.title} · {w.source}</summary>
-            <p>{w.intent}</p>
-            <ol>{w.steps.map((step, i) => <li key={i}>{step.action} {"target" in step ? step.target.name : ""}</li>)}</ol>
-          </details>
-        ))}
-        {!data.workflows.length && <p>Generate a workflow from a recording or load a local template above.</p>}
+      <div className="space-y-6">
+        <div className="detail-ledger">
+          <h2>Industry template marketplace ({workflowTemplates.length} verified templates)</h2>
+          <div className="grid gap-3 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+            {workflowTemplates.map((tpl) => (
+              <div key={tpl.id} className="rounded-lg border border-black/15 bg-white p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#545d60]">{tpl.industry}</p>
+                <h3 className="mt-1 text-base font-semibold text-[#191d21]">{tpl.name}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#545d60]">{tpl.description}</p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <Link className="font-semibold text-[#191d21] underline" href={`/demo/${tpl.portal}`}>
+                    Open {tpl.portal} portal ↗
+                  </Link>
+                  <a className="text-[#545d60] underline" href={`/samples/${tpl.portal}.xlsx`} download>
+                    Sample XLSX
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="detail-ledger">
+          <h2>Saved workflows</h2>
+          {data.workflows.map((w) => (
+            <details key={w.id}>
+              <summary>{w.title} · {w.source}</summary>
+              <p>{w.intent}</p>
+              <ol>{w.steps.map((step, i) => <li key={i}>{step.action} {"target" in step ? step.target.name : ""}</li>)}</ol>
+            </details>
+          ))}
+          {!data.workflows.length && <p>Generate a workflow from a recording or load a local template above.</p>}
+        </div>
       </div>
     );
   }
@@ -313,14 +392,44 @@ export function SectionExtras({ section }: { section: string }) {
             >
               Schedule run
             </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                void postOp("tick-schedules")
+                  .then((res) => {
+                    setNotice(`Scheduler tick: ${res.executed} executed, ${res.paused} paused.`);
+                    return fetch("/api/intentos").then((r) => r.json()).then(setData);
+                  })
+                  .catch((e: Error) => setError(e.message));
+              }}
+            >
+              Run due schedules now
+            </button>
           </div>
         )}
         {(data.schedules ?? []).map((s) => (
-          <p key={s.id}>
-            {s.name} · {s.scheduleType} · {s.status} · runs {s.runsCompleted}/{s.maxRuns}
-            {s.nextRunAt ? ` · next ${new Date(s.nextRunAt).toLocaleString()}` : ""}
-          </p>
+          <div key={s.id} className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              {s.name} · {s.scheduleType} · {s.status} · runs {s.runsCompleted}/{s.maxRuns}
+              {s.nextRunAt ? ` · next ${new Date(s.nextRunAt).toLocaleString()}` : ""}
+            </p>
+            {s.status === "active" && (
+              <button
+                type="button"
+                className="secondary !py-1 !text-xs"
+                onClick={() => {
+                  void postOp("cancel-schedule", { id: s.id })
+                    .then(() => fetch("/api/intentos").then((r) => r.json()).then(setData))
+                    .catch((e: Error) => setError(e.message));
+                }}
+              >
+                Cancel schedule
+              </button>
+            )}
+          </div>
         ))}
+        {notice && <p role="status">{notice}</p>}
       </div>
     );
   }

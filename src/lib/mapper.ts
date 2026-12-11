@@ -24,15 +24,39 @@ export interface AutoMappingResult {
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 const semanticSynonyms: Record<string, string[]> = {
+  // Education
   name: ["fullname", "studentname", "studentfullname", "applicantname", "person", "candidate", "learner"],
   email: ["emailaddress", "studentemail", "mail", "contactemail", "emailid"],
   program: ["course", "courseofstudy", "major", "degree", "programname", "track", "discipline", "stream"],
   term: ["academicterm", "entryterm", "semester", "intake", "session", "cohort"],
+  // Warehouse / Operations
   sku: ["stockcode", "itemcode", "productcode", "skuid", "partnumber", "barcode"],
   product: ["productname", "itemtitle", "itemname", "title", "goods", "merchandise"],
-  quantity: ["qty", "units", "unitsonhand", "count", "stock", "amount", "onhand"],
-  category: ["stockcategory", "department", "dept", "group", "classification", "class"],
+  quantity: ["qty", "units", "unitsonhand", "availableunits", "count", "stock", "amount", "onhand"],
+  category: ["stockcategory", "department", "dept", "group", "classification", "class", "storedepartment"],
   warehouse: ["storagesite", "site", "location", "depot", "facility", "hub"],
+  // E-commerce
+  product_id: ["productidentifier", "catalogsku", "itemid", "listingid", "sku", "asin"],
+  product_name: ["listingtitle", "itemname", "producttitle", "title", "name"],
+  price: ["unitprice", "unitpriceusd", "cost", "amount", "retailprice", "mrp"],
+  description: ["catalogsummary", "summary", "details", "productdescription", "specs"],
+  // Pharmacy Administration
+  batch_number: ["batchno", "lotnumber", "lotidentifier", "lotid", "batchid", "batch"],
+  medicine_name: ["medicinename", "formulationtitle", "drugname", "medication", "itemname"],
+  expiry_date: ["expirationdate", "expdate", "expiry", "bestbefore", "validuntil"],
+  stock_quantity: ["unitsinvault", "stockqty", "quantity", "qty", "onhand"],
+  supplier: ["distributor", "vendor", "manufacturer", "wholesaler"],
+  // Logistics
+  shipment_id: ["shipmentidentifier", "waybillcode", "waybill", "trackingnumber", "trackingid", "consignmentid"],
+  destination: ["deliveryhub", "destinationhub", "city", "targetlocation", "shipto"],
+  package_weight: ["grossweight", "grossweightkg", "weight", "weightkg", "mass"],
+  delivery_status: ["dispatchstate", "status", "shipmentstatus", "deliverystate"],
+  // Human Resources
+  employee_id: ["employeeidentifier", "staffid", "empid", "badgeid", "workerid"],
+  employee_name: ["fulllegalname", "staffname", "workername", "fullname", "name"],
+  department: ["businessunit", "division", "team", "orgunit", "dept"],
+  designation: ["jobtitle", "role", "position", "title"],
+  joining_date: ["startdate", "hiredate", "onboardingdate", "dateofjoining"],
 };
 
 function scoreColumnForField(field: Field, column: string): { score: number; tier: "exact" | "normalized" | "semantic"; reason: string } | undefined {

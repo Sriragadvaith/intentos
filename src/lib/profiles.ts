@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "./db";
 import { RequestError } from "./http";
 import { demoOrigin } from "./origin";
-import { portalPath, portals, type PortalId } from "./portals";
+import { demoPortalIds, portalPath, portals, type PortalId } from "./portals";
 
 export const profileOperation = z.enum(["navigate", "click", "fill", "select", "check", "wait", "read_text", "extract", "verify"]);
 
@@ -89,7 +89,7 @@ export async function validateProfileOriginSafety(rawOrigin: string, allowExtern
 
 export function builtinProfiles(): WebsiteProfile[] {
   const origin = demoOrigin();
-  return (["students", "inventory", "facilities"] satisfies PortalId[]).map((id) => ({
+  return ([...demoPortalIds] satisfies PortalId[]).map((id) => ({
     id,
     name: portals[id].title,
     origin,
@@ -108,7 +108,7 @@ export function builtinProfiles(): WebsiteProfile[] {
 export function ensureBuiltinProfiles() {
   const db = getDb();
   const count = (db.prepare("SELECT COUNT(*) AS n FROM website_profiles WHERE is_builtin = 1").get() as { n: number }).n;
-  if (count >= 3) return;
+  if (count >= demoPortalIds.length) return;
   const now = new Date().toISOString();
   for (const profile of builtinProfiles()) {
     db.prepare(`

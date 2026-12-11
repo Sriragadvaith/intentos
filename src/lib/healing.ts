@@ -28,7 +28,7 @@ export async function matchingLocator(form: Locator, target: Target, id: string,
       if (node.getAttribute("type") !== "submit") return false;
       return expected.generalized ? true : node.hasAttribute("data-intentos-submit");
     }
-    const type = node instanceof HTMLSelectElement ? "select" : node.getAttribute("type");
+    const type = node instanceof HTMLSelectElement ? "select" : node instanceof HTMLTextAreaElement ? "textarea" : node.getAttribute("type");
     if (type !== expected.type) return false;
     if (expected.generalized) {
       return node.getAttribute("name") === expected.field || node.id.includes(expected.field);
