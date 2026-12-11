@@ -6,6 +6,7 @@ import { SectionExtras } from "../section-extras";
 import { FeatureExplorer } from "@/components/omega/feature-explorer";
 
 const sections: Record<string, { number: string; title: string; lead: string; tone: string }> = {
+  "command-prompt": { number: "00", title: "Command Prompt", lead: "Plan an inspectable local workflow from a natural language instruction.", tone: "signal" },
   dashboard: { number: "01", title: "Command Center", lead: "One place to observe, prepare, approve and verify local automation.", tone: "core" },
   recorder: { number: "02", title: "Observation Lab", lead: "Import a real Chrome extension demonstration. Inspect the recorded actions and keep private values out of the workflow.", tone: "signal" },
   intelligence: { number: "03", title: "Reasoning Chamber", lead: "Ask Nebius to turn recorded behavior into a structured, validated task.", tone: "core" },
@@ -37,10 +38,11 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       </div>
     </header>
     <div className="operation-content">
+      {section === "command-prompt" && <FeatureExplorer initial="prompt" />}
       {section === "execution" && <FeatureExplorer initial="execution" live />}
       {section === "self-healing" && <FeatureExplorer initial="healing" live />}
       {section === "docs" && <FeatureExplorer initial="docs" />}
-      {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system"].includes(section) && <Dashboard section={section} />}
+      {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system","command-prompt"].includes(section) && <Dashboard section={section} />}
       <SectionExtras section={section} />
     </div>
     <footer className="operation-footer"><Link href="/">← Website</Link><Link href="/dashboard">Command Center ↗</Link></footer>

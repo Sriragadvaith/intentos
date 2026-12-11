@@ -265,6 +265,9 @@ html[data-appearance="light"] .operation-heading,html[data-appearance="light"] .
 .console-screen { min-height:380px; position:relative; overflow:hidden; padding:clamp(18px,3vw,35px); border-radius:30px / 16px; border:1px solid #a8afb766; background:radial-gradient(ellipse at 50% 42%,#1c342b,#07100e 75%); box-shadow:inset 0 0 65px #020504,inset 0 0 8px #94b8a855; font-family:ui-monospace,Consolas,monospace; }
 .feature-healing .console-screen { background:radial-gradient(ellipse at 50% 42%,#352522,#0d0b0a 75%); }
 .feature-docs .console-screen { background:radial-gradient(ellipse at 50% 42%,#3d3224,#12100b 75%); }
+.feature-execution .console-screen:after { content:"◇────◈────◇"; position:absolute; right:15px; bottom:25px; color:#8eb5a366; letter-spacing:.15em; transform:perspective(300px) rotateY(-22deg); pointer-events:none; }
+.feature-healing .console-screen:after { content:"◇──╳  ──◇"; position:absolute; right:15px; bottom:25px; color:#b5a18a77; letter-spacing:.15em; pointer-events:none; }
+.feature-docs .console-screen:after { content:"┌─┬─┐\A├─┼─┤\A└─┴─┘"; white-space:pre; position:absolute; right:25px; bottom:25px; color:#b5a18a77; pointer-events:none; }
 .scanlines { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,transparent 0 3px,#0005 4px 5px); opacity:.3; }
 .console-input { margin:25px 0; color:#f2efe8; font-size:clamp(12px,1.4vw,18px); line-height:1.5; }
 .console-input>span { color:#a7c7b3; }
@@ -277,6 +280,7 @@ html[data-appearance="light"] .operation-heading,html[data-appearance="light"] .
 .console-path b { font-weight:400; }
 .console-output,.console-live { margin-top:18px; color:#b7d0bf; font-size:11px; }
 .console-live { color:#e3d7bd; }
+.console-live progress { display:block; width:min(100%,400px); height:5px; margin:8px 0; accent-color:#82958a; }
 .console-hardware { display:flex; justify-content:space-between; padding:12px 35px; border:1px solid #a8afb744; background:linear-gradient(#3e4648,#171d1f); color:#d5d8db; }
 .feature-controls { display:flex; align-items:center; justify-content:space-between; gap:25px; flex-wrap:wrap; border-top:1px solid #a8afb733; padding-top:20px; }
 .feature-controls p { max-width:580px; font-size:12px; color:#a8afb7; }
@@ -285,3 +289,15 @@ html[data-appearance="light"] .operation-heading,html[data-appearance="light"] .
 .operation-content section[aria-labelledby="run-history"] > div > h2 { color:#f2efe8; }
 @media(max-width:700px) { .feature-stage { grid-template-columns:1fr; } .feature-stage nav { display:flex; overflow-x:auto; } .feature-stage nav button { flex:none; } .feature-console { transform:none; } }
 @media(prefers-reduced-motion:reduce) { .console-input i { animation:none; } }
+.portal-explainer { border:1px solid #82958a55; padding:22px; background:linear-gradient(135deg,#1d2d28,#0e1412); color:#d5d8db; }
+.portal-explainer p,.portal-explainer small { color:#a8afb7; font:10px ui-monospace,monospace; letter-spacing:.12em; }
+.portal-explainer>div { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:18px 0; }
+.portal-explainer strong { font-size:13px; font-weight:500; }
+.portal-explainer span { color:#82958a; }
+.portal-explainer-ecommerce { background:linear-gradient(135deg,#28303d,#101319); }
+.portal-explainer-pharmacy { background:linear-gradient(135deg,#26382f,#111613); }
+.portal-explainer-logistics { background:linear-gradient(135deg,#343129,#141310); }
+.portal-explainer-hr { background:linear-gradient(135deg,#302a37,#161219); }
+.portal-explainer-students { background:linear-gradient(135deg,#26313c,#11151a); }
+.portal-explainer-inventory { background:linear-gradient(135deg,#2d322e,#111512); }
+.portal-explainer-facilities { background:linear-gradient(135deg,#30322a,#131510); }

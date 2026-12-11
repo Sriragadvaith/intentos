@@ -42,7 +42,10 @@ export function FeatureExplorer({ initial = "execution", live = false }: { initi
           <p className="console-input"><span>›</span> {scene.input}<i aria-hidden="true">▌</i></p>
           <div className="console-path" role="list" aria-label="Explanation stages">{scene.stages.map((stage, index) => <div role="listitem" key={stage} className={index === step ? "selected" : index < step ? "passed" : ""}><b>{String(index + 1).padStart(2,"0")}</b><span>{stage}</span><small>{index < step ? "✓" : index === step ? "◈" : "○"}</small></div>)}</div>
           <p className="console-output">{step === scene.stages.length - 1 ? scene.output : `Current stage · ${scene.stages[step]}`}</p>
-          {live && latest && <p className="console-live">ACTUAL RUN · {latest.verified} verified · {latest.skipped} skipped · {latest.failed} failed</p>}
+          {live && latest && <div className="console-live">ACTUAL RUN · {latest.verified} verified · {latest.skipped} skipped · {latest.failed} failed
+            <progress aria-label="Live run progress" value={latest.verified + latest.skipped + latest.failed} max={Math.max(latest.total, 1)} />
+            {feature === "healing" && latest.recoveries.at(-1) && <p>Latest decision · {latest.recoveries.at(-1)?.result} · {latest.recoveries.at(-1)?.target}</p>}
+          </div>}
         </div></div>
         <div className="console-hardware"><span>INTENT CORE / VISUALIZATION</span><span>◉ &nbsp; ◯ &nbsp; ◯</span></div>
       </div>

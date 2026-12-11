@@ -173,6 +173,41 @@ test("feature explorer controls explain without submitting a run", async ({ page
   await page.screenshot({ path: ".test-data/omega-feature-explorer.png", animations: "disabled" });
 });
 
+test("Command Prompt and Docs retain controls with reduced motion and no WebGL", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args) {
+      if (String(args[0]).startsWith("webgl")) return null;
+      return original.apply(this, args as Parameters<typeof original>);
+    } as typeof original;
+  });
+  const before = (await (await page.request.get("/api/intentos")).json()).runs.length;
+  await page.goto("/command-prompt");
+  await expect(page.getByLabel("Natural language automation instruction")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: ".test-data/omega-command-prompt-top.png", animations: "disabled" });
+  const terminal = page.getByRole("region", { name: "Interactive feature explanation" });
+  await terminal.getByRole("button", { name: "Next stage" }).click();
+  await expect(terminal.getByText("Current stage · Identify intent")).toBeVisible();
+  expect((await (await page.request.get("/api/intentos")).json()).runs.length).toBe(before);
+  await page.screenshot({ path: ".test-data/omega-command-prompt.png", animations: "disabled" });
+  await page.goto("/dashboard");
+  await expect(page.locator(".core-fallback").first()).toBeVisible();
+  await page.goto("/docs");
+  await expect(page.getByRole("heading", { name: "Field Notes" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Interactive feature explanation" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/command-prompt", "/execution", "/self-healing", "/docs"]) {
+    await page.goto(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), route).toBe(false);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("file errors clear stale data and keep untrusted excerpts out of alerts", async ({ page }) => {
   await page.goto("/dashboard");
   await page.getByLabel("Import extension JSON").setInputFiles({
@@ -258,6 +293,9 @@ test("all seven industry portals, navigation links, sample downloads, and templa
     for (const route of ["/", "/demos", "/dashboard", ...industries.map((i) => `/demo/${i.id}`)]) {
       await page.goto(route);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${route}@${vp.width}`).toBe(false);
+      if (vp.width === 1440 && route.startsWith("/demo/")) {
+        await page.screenshot({ path: `.test-data/omega-${route.split("/").at(-1)}-portal.png`, animations: "disabled" });
+      }
     }
   }
 

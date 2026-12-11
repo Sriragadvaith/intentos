@@ -148,6 +148,12 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
         </div>
       </div>
 
+      <aside className={`portal-explainer portal-explainer-${portal}`} aria-label="Portal workflow explanation">
+        <p>CONTROLLED DEMONSTRATION / {definition.industry.toUpperCase()}</p>
+        <div><strong>{definition.fields.slice(0, 2).map((field) => field.label).join(" + ")}</strong><span>→</span><strong>Validated form submission</strong><span>→</span><strong>Persisted {definition.entity} receipt</strong></div>
+        <small>This diagram explains the local form. It does not submit data.</small>
+      </aside>
+
       <form
         aria-label={definition.title}
         {...(definition.generalized ? {} : { "data-intentos-form": portal })}

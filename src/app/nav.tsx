@@ -7,6 +7,7 @@ const links = [
   { href: "/", label: "Website" },
   { href: "/#industries", label: "Industries" },
   { href: "/dashboard", label: "Command Center" },
+  { href: "/command-prompt", label: "Command Prompt" },
   { href: "/recorder", label: "Recorder" },
   { href: "/workflows", label: "Workflows" },
   { href: "/execution", label: "Execution" },
