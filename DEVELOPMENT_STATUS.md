@@ -1,26 +1,27 @@
 # IntentOS development status
 
-## Project Monolith branch update
+Technical lead: Advaith · Branch: `cortex-backend` (from `cinematic-frontend`)
 
-The `cinematic-frontend` branch now has a dedicated Website, procedural WebGL Intent Core, responsive navigation, 15 operational routes, quality preferences and session-preserved workflow selections. The existing demo portals and automation contracts remain in place. The production build, 17 unit tests, 10 integration tests and two live Nebius workflows passed. The two separate probes skipped because the main live tests exercised recovery. See [FRONTEND_DESIGN_REPORT.md](FRONTEND_DESIGN_REPORT.md) for visual scope and remaining limitations. Current live evidence is in `.test-data/cinematic-live`. The historical results below describe the earlier main branch.
+## Project Cortex verification on December 11, 2026
 
-11 December 2026 · Advaith, technical lead · Kishan, research and innovation · Basheer, documentation and presentation
+All stabilization, data intelligence, SQLite persistence, generalized portal, SSE, natural language planner, security, integration, and live Nebius suites passed after the final `0.75`-calibrated healing and UI integration updates.
 
-## Verified build
+### Measured live results (`.test-data/cortex-final-live-2`)
 
-The existing dashboard, two local portals, Chrome MV3 extension and Playwright engine passed production-build verification. TypeScript and the build passed, followed by 17 unit tests, 8 local browser tests and 2 live Nebius workflows. Two redundant recovery probes skipped after the main runs verified recovery.
+| Final live run | Student registration | Inventory management |
+| --- | ---: | ---: |
+| Extension recording through JSON export | 8 actions in 1,431 ms | 10 actions in 1,559 ms |
+| Nebius workflow generation (`reflection/beam`) | 1,661 ms | 1,952 ms |
+| Original layout, 10 verified receipts | 4,132 ms | 4,063 ms |
+| Changed layout, 10 verified receipts | 9,105 ms | 11,206 ms |
+| Controls successfully repaired | 5 of 5 | 6 of 6 |
+| Time in model calls and replacement validation | 5,904 ms | 7,292 ms |
+| Replay, 10 skipped and zero new receipts | 1,050 ms | 1,050 ms |
 
-- `reflection/beam` passed authentication, catalog, native JSON schema and Zod checks. A stray prefix caused the initial 401. The corrected credential was verified and saved in ignored `.env.local`.
-- The live suite verified 10 original and 10 changed-layout receipts per portal, 40 distinct automated receipts overall. Both demonstrations were separate. All 11 changed controls were repaired and validated. Replaying the last two batches skipped 20 duplicates and created no new receipts.
-- The production fallback reused both validated workflows with the provider disabled. It began with an empty store and verified 20 separate records. This fallback demonstrates local replay and approval. New generation and automatic recovery require Token Factory.
-- Dashboard, portal and recorder coverage includes narrow viewports, secret filtering, paused input, loading and error handling, approval, duplicate refusal, receipt logs and manual resume. The existing visual design and local origin restrictions remain in place.
+### Additional verified Cortex capabilities
+- **Dev-mode stabilization:** Fixed `Row 1, step 1 — navigate` failure in `next dev` (`src/lib/engine.ts`) and verified 3 fresh student submission receipts on `http://127.0.0.1:3000` (`2,787 ms` browser session).
+- **Direct Excel & JSON datasets:** Verified 10-row `.xlsx` student and 10-row `.xlsx` inventory uploads (`20` distinct receipts) with multi-sheet selection, date normalization, formula/macro/OLE2 `.xls` rejection, and safe CSV export (`src/lib/datasets.ts`).
+- **Generalized third portal (`/demo/facilities`):** Verified end-to-end without `data-intentos-*` attributes on original and changed layouts (with misleading `"Clear draft"` button), followed by zero-AI recovery-memory reuse (`strategy: "recovery-memory"`).
+- **Full quality gates:** `typecheck` passed, `next build` passed, `npm.cmd test` **25 passed, 0 failed**, `check:nebius` & `check:models` passed (`665 ms` catalog, `533 ms` native JSON schema, `695 ms` Zod validation), `test:integration` **13 passed, 0 failed**, and `test:live` **2 passed, 2 skipped**.
 
-See [final results and timings](FINAL_TEST_REPORT.md), [security review](SECURITY_REPORT.md), [jury script](DEMO_GUIDE.md) and [runtime instructions](DEPLOYMENT_GUIDE.md). Current private evidence is under `.test-data/final-review-1797001189560/final`. Earlier measurement sets remain separate.
-
-## Changes and remaining work
-
-The recorder now tracks trusted edits, and generation uses canonical portal metadata. Stronger credential and prompt checks, generic validation errors, safe import handling and mapping export safeguards are covered by tests. The first new error test matched the route announcer as well as the application alert. The corrected test and both browser suites passed.
-
-**Outstanding security action** — the owner must confirm revocation of the old credential exposed in both reachable commits and review provider usage. The staged example is a placeholder. No Git history was rewritten or pushed.
-
-This is a single-process loopback tool for synthetic data. There is no multi-user access control, encrypted storage or persistent approval queue. Keep evidence private and prepare the fallback on the presentation computer before the event. Provider latency and model decisions can vary. The timed jury script still needs a human dress rehearsal.
+See [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md), and [SECURITY_REPORT.md](SECURITY_REPORT.md).

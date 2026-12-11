@@ -38,7 +38,13 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form));
+    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    for (const field of definition.fields) {
+      if (field.type === "checkbox") {
+        const input = form.elements.namedItem(field.key) as HTMLInputElement | null;
+        values[field.key] = input?.checked ? "true" : "false";
+      }
+    }
     setBusy(true);
     setError("");
     setReceipt(undefined);
@@ -60,7 +66,7 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
   return (
     <div className="portal-shell mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <p className="portal-kicker">INTENTOS / CONTROLLED {portal === "students" ? "UNIVERSITY" : "OPERATIONS"} ENVIRONMENT</p>
+        <p className="portal-kicker">INTENTOS / CONTROLLED {portal === "students" ? "UNIVERSITY" : portal === "inventory" ? "OPERATIONS" : "GENERALIZED"} ENVIRONMENT</p>
         <h1>{definition.title}</h1>
         <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data in this demo.</p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -71,23 +77,48 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
         </div>
       </div>
 
-      <form data-intentos-form={portal} data-ready={ready ? "true" : undefined} key={variant} onSubmit={submit} className="panel">
+      <form
+        aria-label={definition.title}
+        {...(definition.generalized ? {} : { "data-intentos-form": portal })}
+        data-ready={ready ? "true" : undefined}
+        key={variant}
+        onSubmit={submit}
+        className={definition.generalized && changed ? "panel ring-1 ring-white/10" : "panel"}
+      >
+        {definition.generalized && changed && (
+          <p className="text-xs text-[#86868b]">Facility layout updated · standard HTML semantics active (no custom data-intentos attributes).</p>
+        )}
         <div className={changed ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
           {fields.map((field) => {
             const id = elementId(portal, field.key, variant);
-            const props = { id, name: field.key, "data-intentos-field": field.key, required: true, className: "mt-1.5 w-full" };
+            const commonProps = {
+              id,
+              name: field.key,
+              ...(definition.generalized ? {} : { "data-intentos-field": field.key }),
+              className: field.type === "checkbox" ? "h-4 w-4" : "mt-1.5 w-full",
+            };
+            if (field.type === "checkbox") {
+              return (
+                <div key={field.key} className="flex items-center gap-2.5 sm:col-span-2">
+                  <input {...commonProps} type="checkbox" />
+                  <label htmlFor={id} className="!mb-0 cursor-pointer">{changed ? field.changedLabel : field.label}</label>
+                </div>
+              );
+            }
             return (
               <div key={field.key}>
                 <label htmlFor={id}>{changed ? field.changedLabel : field.label}</label>
                 {field.options ? (
-                  <select {...props} defaultValue="">
+                  <select {...commonProps} required defaultValue="">
                     <option value="" disabled>Choose an option</option>
                     {field.options.map((option) => <option key={option}>{option}</option>)}
                   </select>
                 ) : (
                   <input
-                    {...props}
+                    {...commonProps}
+                    required
                     type={field.type}
+                    placeholder={field.placeholder}
                     autoComplete="off"
                     maxLength={120}
                     min={field.type === "number" ? 0 : undefined}
@@ -97,8 +128,18 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
             );
           })}
         </div>
-        <div className="pt-2">
-          <button id={elementId(portal, "submit", variant)} type="submit" data-intentos-submit disabled={busy}>
+        <div className="flex flex-wrap items-center gap-2.5 pt-2">
+          {definition.generalized && changed && (
+            <button type="button" className="secondary" onClick={() => setError("")}>
+              Clear draft
+            </button>
+          )}
+          <button
+            id={elementId(portal, "submit", variant)}
+            type="submit"
+            {...(definition.generalized ? {} : { "data-intentos-submit": true })}
+            disabled={busy}
+          >
             {changed ? definition.changedButton : definition.originalButton}
           </button>
         </div>

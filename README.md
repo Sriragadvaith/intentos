@@ -6,7 +6,9 @@ Advaith leads engineering, Kishan leads research and innovation, and Basheer lea
 
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
-IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. The student registration and inventory portals have layout controls that change field positions, accessible names, IDs, and submit labels.
+IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, a centralized agentic orchestrator with natural language planning, real-time SSE events, permissioned website profiles, smart scheduling, and a third standard-HTML generalized portal (`/demo/facilities`).
+
+See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), [API_CONTRACTS.md](API_CONTRACTS.md), [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md), and [WORKFLOW_ENGINE.md](WORKFLOW_ENGINE.md).
 
 ## Run on Windows
 

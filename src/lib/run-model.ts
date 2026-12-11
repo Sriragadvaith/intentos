@@ -12,6 +12,7 @@ export interface Recovery {
   target: string;
   attempt: number;
   result: "rejected" | "repaired" | "manual";
+  strategy?: string;
   replacement?: string;
   detail: string;
   model?: string;

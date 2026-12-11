@@ -12,6 +12,9 @@ Both reachable commits, `13e6ec4` and `e8017e6`, contain the historical credenti
 
 ## Verification scope
 
+- Added Project Cortex controls documented in [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md): SSRF/private-IP/DNS-rebinding guards in `src/lib/profiles.ts` (external websites disabled by default), `.xls`/`.xlsm`/formula/macro/external-link blocking in `src/lib/datasets.ts`, per-minute AI provider call budgets in `src/lib/nebius.ts`, and `optional_host_permissions` in `extension/manifest.json`.
+- Verified `.env.local` remains Git-ignored (`.gitignore:3:.env*`) and confirmed zero live API credentials exist in any Git-tracked file (`git ls-files` scan returned only the synthetic test fixture in `tests/unit/security.test.ts`).
+
 - Compared both credentials in memory against all files in both locally reachable commits, the index and working files. Also checked common key, token and private-key patterns. The only historical credential match was `.env.example`. Test fixtures and placeholder text triggered pattern checks but contained no matching credential. Pattern scans cannot rule out arbitrary encoded secrets, private forks or copies outside this checkout.
 - Git ignores `.env.local`, `.data/`, `.test-data/`, Playwright results and reports. Test and presentation evidence belongs in those private directories. Git ignore rules do not prevent filesystem access or cloud synchronization.
 - Verified the production responses for `/`, both demo routes and `/api/intentos`. They carry `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. The tested responses omit `X-Powered-By`. This CSP limits framing only.

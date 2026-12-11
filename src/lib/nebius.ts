@@ -43,7 +43,22 @@ export async function checkNebius(model = modelName(), strictSchema = false) {
 
 const completion = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().min(1).max(20_000) }) })).min(1),
+  usage: z.object({ prompt_tokens: z.number().optional(), completion_tokens: z.number().optional(), total_tokens: z.number().optional() }).optional(),
 });
+
+const aiStatsGlobal = globalThis as typeof globalThis & {
+  intentOSAiStats?: { calls: number; tokens: number; totalElapsedMs: number; recentTimestamps: number[] };
+};
+const aiStats = (aiStatsGlobal.intentOSAiStats ??= { calls: 0, tokens: 0, totalElapsedMs: 0, recentTimestamps: [] });
+
+export function getAiMetrics() {
+  return {
+    calls: aiStats.calls,
+    tokens: aiStats.tokens,
+    totalElapsedMs: aiStats.totalElapsedMs,
+    maxCallsPerMinute: Number(process.env.INTENTOS_MAX_AI_CALLS_PER_MIN || 60),
+  };
+}
 
 async function providerRequest(path: "models" | "chat/completions", body?: object) {
   if (!hasNebiusKey()) throw new RequestError(503, "Set NEBIUS_API_KEY on the server to use Nebius.");
@@ -84,6 +99,14 @@ export async function completeJson<T>(
   instructions: string, input: unknown, schema: z.ZodType<T>,
   options: { model?: string; strictSchema?: boolean } = {},
 ): Promise<T> {
+  const now = Date.now();
+  aiStats.recentTimestamps = aiStats.recentTimestamps.filter((ts) => now - ts < 60_000);
+  const maxPerMin = Number(process.env.INTENTOS_MAX_AI_CALLS_PER_MIN || 60);
+  if (aiStats.recentTimestamps.length >= maxPerMin) {
+    throw new RequestError(429, "AI provider call budget exceeded for this minute. Try again shortly.");
+  }
+  aiStats.recentTimestamps.push(now);
+  const started = performance.now();
   const model = options.model ?? modelName();
   const response = await providerRequest("chat/completions", {
     model,
@@ -102,6 +125,9 @@ export async function completeJson<T>(
   });
   try {
     const envelope = completion.parse(await response.json());
+    aiStats.calls++;
+    aiStats.totalElapsedMs += Math.round(performance.now() - started);
+    if (envelope.usage?.total_tokens) aiStats.tokens += envelope.usage.total_tokens;
     const answer = envelope.choices[0].message.content.trim();
     const fenced = /^\x60\x60\x60(?:json)?\s*([\s\S]+?)\s*\x60\x60\x60$/i.exec(answer);
     return schema.parse(JSON.parse(fenced?.[1] ?? answer));

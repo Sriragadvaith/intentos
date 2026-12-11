@@ -1,8 +1,13 @@
 (() => {
-  const portal = { "/demo/students": "students", "/demo/inventory": "inventory" };
+  const portal = {
+    "/demo/students": "students",
+    "/demo/inventory": "inventory",
+    "/demo/facilities": "facilities",
+  };
   const fields = {
     students: { name: "text", email: "email", program: "select", term: "select" },
     inventory: { sku: "text", product: "text", quantity: "number", category: "select", warehouse: "select" },
+    facilities: { booking_id: "text", requester: "text", room: "select", booking_date: "text", safety_confirmed: "checkbox" },
   };
   const fieldId = /^[A-Za-z][A-Za-z0-9_-]{0,79}$/;
   const privateField = /password|passcode|passwd|secret|token|otp|credential|api[ _-]?key|auth[ _-]?code|one[ _-]?time|(?:current|new)[ _-]?password/i;
@@ -21,18 +26,19 @@
   function describe(element) {
     const activePortal = portal[location.pathname];
     const form = element.form;
-    if (!activePortal || form?.dataset.intentosForm !== activePortal || !fieldId.test(element.id) || element.disabled) return null;
+    const isGeneralized = activePortal === "facilities";
+    if (!activePortal || !form || (!isGeneralized && form.dataset.intentosForm !== activePortal) || !fieldId.test(element.id) || element.disabled) return null;
     const tag = element.tagName.toLowerCase();
     const type = tag === "select" ? "select" : element.type;
-    const submit = tag === "button" && type === "submit" && element.hasAttribute("data-intentos-submit");
-    const field = submit ? "submit" : element.dataset.intentosField;
+    const submit = tag === "button" && type === "submit" && (isGeneralized || element.hasAttribute("data-intentos-submit"));
+    const field = submit ? "submit" : (isGeneralized ? element.name : element.dataset.intentosField);
     if (!submit && (!Object.hasOwn(fields[activePortal], field) || fields[activePortal][field] !== type)) return null;
     const label = clean([...(element.labels ?? [])].map((node) => node.textContent).join(" "));
     const fromId = element.getAttribute("aria-labelledby")?.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
     const name = clean(fromId || element.getAttribute("aria-label") || label || (submit ? element.textContent : ""));
     if (!name || privateField.test([element.id, element.name, element.autocomplete, name, label].join(" "))
       || isSecret(element.id) || isSecret(name) || (label && isSecret(label))) return null;
-    const role = { select: "combobox", submit: "button", number: "spinbutton", text: "textbox", email: "textbox" }[type];
+    const role = { select: "combobox", submit: "button", number: "spinbutton", text: "textbox", email: "textbox", checkbox: "checkbox" }[type];
     return { id: element.id, tag, field, type, role, name: name.slice(0, 120), ...(label ? { label: label.slice(0, 120) } : {}) };
   }
 
@@ -42,6 +48,9 @@
     if (!target || target.type === "submit") {
       if (fieldId.test(element.id) && !isSecret(element.id) && element.hasAttribute("data-intentos-field")) return send({ redact: element.id });
       return;
+    }
+    if (target.type === "checkbox") {
+      return send({ action: { action: "check", target, value: element.checked ? "true" : "false" } });
     }
     const value = element.value;
     if (value.length > 120 || isSecret(value.trim())) return send({ redact: target.id });
@@ -71,7 +80,7 @@
   }, true);
 
   document.addEventListener("submit", (event) => {
-    if (!event.isTrusted || !event.submitter || !event.target.matches("form[data-intentos-form]")) return;
+    if (!event.isTrusted || !event.submitter || !event.target.matches("form")) return;
     if (lastFormClick?.control === event.submitter && performance.now() - lastFormClick.at < 1000) return;
     const target = describe(event.submitter);
     if (!target) return;

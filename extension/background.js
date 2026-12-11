@@ -9,7 +9,7 @@ function demoLocation(value) {
   if (!value) return null;
   const { origin, protocol, hostname, pathname } = new URL(value);
   if (protocol !== "http:" || !["127.0.0.1", "localhost"].includes(hostname)
-    || !["/demo/students", "/demo/inventory"].includes(pathname)) return null;
+    || !["/demo/students", "/demo/inventory", "/demo/facilities"].includes(pathname)) return null;
   return { origin, path: pathname };
 }
 
