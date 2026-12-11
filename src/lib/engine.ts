@@ -36,7 +36,15 @@ export async function executeWorkflow(run: BrowserRun) {
   try {
     const context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
     let permit: string | undefined;
-    await context.routeWebSocket("**/*", (socket) => socket.close());
+    const wsOrigin = origin.replace(/^http/, "ws");
+    await context.routeWebSocket("**/*", (socket) => {
+      // Allow Next.js dev HMR on the authorized loopback origin; block all other WebSockets.
+      if (process.env.NODE_ENV !== "production" && socket.url().startsWith(`${wsOrigin}/_next/hmr`)) {
+        socket.connectToServer();
+      } else {
+        socket.close();
+      }
+    });
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -46,10 +54,11 @@ export async function executeWorkflow(run: BrowserRun) {
       const token = permit;
       const write = token !== undefined && url.href === submitUrl && request.method() === "POST";
       if (!read && !write) return route.abort("blockedbyclient");
-      if (write) permit = undefined;
+      if (read) return route.continue();
+      permit = undefined;
       try {
         const response = await route.fetch({
-          ...(write ? { headers: { ...request.headers(), [approvalHeader]: token } } : {}),
+          headers: { ...request.headers(), [approvalHeader]: token! },
           maxRedirects: 0,
           timeout: 10_000,
         });

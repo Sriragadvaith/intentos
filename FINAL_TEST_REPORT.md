@@ -1,5 +1,9 @@
 # IntentOS final test report
 
+## Cinematic frontend branch verification
+
+On 11 December 2026 the `cinematic-frontend` branch passed the production build, TypeScript, 17 unit tests, 10 integration tests and two live Nebius workflows. Two conditional recovery probes skipped after the primary runs verified recovery. The student and inventory changed-layout batches took 12,130 ms and 13,146 ms for ten records each. Generation took 1,385 ms and 1,548 ms. Both original batches completed ten verified receipts, both changed batches completed ten verified receipts, and each replay skipped ten duplicate rows. All 11 changed controls were repaired. These measurements are stored under `.test-data/cinematic-live` and differ from the earlier baseline below. The UI suite also captured the Website and new routes under `.test-data/cinematic-*.png`.
+
 11 December 2026 · Windows · Node.js 24.22.1 · Next.js 16.5.1 · Playwright Chromium
 
 **The reviewed production build passed local and live verification.** The two live workflows generated 40 distinct verified batch receipts. The two recordings each produced a separate demonstration receipt. Both changed-layout replays skipped all ten rows and produced zero additional receipts.

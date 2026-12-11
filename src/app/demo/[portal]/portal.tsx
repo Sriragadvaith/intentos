@@ -58,8 +58,9 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="portal-shell mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
+        <p className="portal-kicker">INTENTOS / CONTROLLED {portal === "students" ? "UNIVERSITY" : "OPERATIONS"} ENVIRONMENT</p>
         <h1>{definition.title}</h1>
         <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data in this demo.</p>
         <div className="flex flex-wrap items-center gap-3 pt-1">

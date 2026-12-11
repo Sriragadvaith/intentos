@@ -1,5 +1,7 @@
 # IntentOS security verification
 
+The `cinematic-frontend` branch preserves the server API, typed workflow validation, strict loopback origin checks, one-use approval, receipt verification and security headers. Frontend route tests and both live automation workflows passed after the redesign. The Website sends no credential to the frontend. The historical credential action below remains open.
+
 11 December 2026 · Local demonstration scope
 
 ## Open incident — historical credential

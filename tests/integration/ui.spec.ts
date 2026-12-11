@@ -11,7 +11,7 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  const response = await page.goto("/");
+  const response = await page.goto("/dashboard");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
   expect(response?.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
   expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
@@ -25,9 +25,9 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
     expect(result.headers()["x-powered-by"]).toBeUndefined();
   }
   await expect(page.getByRole("heading", { name: "Teach once. Automate forever." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Student portal" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inventory portal" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Website", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Command Center", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Demo Portals" })).toBeVisible();
 
   const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(desktopOverflow).toBe(false);
@@ -92,7 +92,7 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
 
   // Portals desktop & mobile
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole("link", { name: "Student portal" }).click();
+  await page.goto("/demo/students");
   await expect(page.getByRole("heading", { name: "Student registration" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await screenshot(page, "redesigned-students-portal.png");
@@ -101,7 +101,7 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   await screenshot(page, "students-mobile.png");
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await page.getByRole("link", { name: "Inventory portal" }).click();
+  await page.goto("/demo/inventory");
   await expect(page.getByRole("heading", { name: "Inventory management" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await screenshot(page, "redesigned-inventory-portal.png");
@@ -114,8 +114,51 @@ test("redesigned dashboard and portals work across desktop and mobile with zero 
   expect(pageErrors).toEqual([]);
 });
 
-test("file errors clear stale data and keep untrusted excerpts out of alerts", async ({ page }) => {
+test("cinematic website, workspace routes and lightweight fallback remain usable", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: /TEACH ONCE/ })).toBeVisible();
+  await page.screenshot({ path: ".test-data/cinematic-website-desktop.png", fullPage: true, animations: "disabled" });
+  await page.getByRole("link", { name: /Launch IntentOS/ }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  for (const path of ["recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","demos","system","docs","settings","presentation"]) {
+    const response = await page.goto("/" + path);
+    expect(response?.status(), path).toBe(200);
+    await expect(page.locator(".operation-heading h1")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), path).toBe(false);
+    await page.screenshot({ path: `.test-data/cinematic-${path}.png`, animations: "disabled" });
+  }
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "light", exact: true }).click();
+  await expect(page.getByRole("button", { name: "light", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "lightweight" }).click();
+  await expect(page.getByRole("button", { name: "lightweight" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "light");
+  await expect(page.locator(".core-fallback").first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await page.screenshot({ path: ".test-data/cinematic-website-mobile.png", fullPage: true, animations: "disabled" });
+  expect(errors).toEqual([]);
+});
+
+test("CSV and workflow selections survive dedicated route navigation", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByLabel("Upload CSV").setInputFiles("public/samples/students.csv");
+  await expect(page.getByText("students.csv · 10 rows", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Load demo template" }).click();
+  const selected = await page.getByLabel("Saved workflow").inputValue();
+  expect(selected).toBeTruthy();
+  await page.goto("/datasets");
+  await expect(page.getByText("students.csv · 10 rows", { exact: false })).toBeVisible();
+  await page.goto("/workflows");
+  await expect(page.getByLabel("Saved workflow")).toHaveValue(selected);
+  await expect(page.getByLabel("Full name source")).toHaveValue("csv:name");
+});
+
+test("file errors clear stale data and keep untrusted excerpts out of alerts", async ({ page }) => {
+  await page.goto("/dashboard");
   await page.getByLabel("Import extension JSON").setInputFiles({
     name: "broken.json", mimeType: "application/json", buffer: Buffer.from("PRIVATE_EXCERPT"),
   });

@@ -6,6 +6,7 @@ import type { RunView } from "@/lib/run-model";
 import type { Binding, Recording, Workflow } from "@/lib/workflow";
 import { RunDetails } from "./run-details";
 import { downloadJson } from "./download";
+import { IntentCore } from "./intent-core";
 
 interface Snapshot {
   recordings: Recording[];
@@ -27,7 +28,7 @@ async function api<T>(operation?: string, data?: object, signal?: AbortSignal): 
   return result;
 }
 
-export function Dashboard() {
+export function Dashboard({ section = "dashboard" }: { section?: string }) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [recordingId, setRecordingId] = useState("");
   const [workflowId, setWorkflowId] = useState("");
@@ -40,6 +41,23 @@ export function Dashboard() {
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState("");
   const [examplePortal, setExamplePortal] = useState<PortalId>("students");
+  const show = (...sections: string[]) => section === "dashboard" || sections.includes(section);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("intentos-workspace");
+      if (saved) {
+        const state = JSON.parse(saved);
+        if (typeof state.recordingId === "string") setRecordingId(state.recordingId);
+        if (typeof state.workflowId === "string") setWorkflowId(state.workflowId);
+        if (state.csv && typeof state.csv.source === "string") setCsv(state.csv);
+        if (state.bindings && typeof state.bindings === "object") setBindings(state.bindings);
+      }
+    } catch { /* Ignore stale browser state. */ }
+  }, []);
+  useEffect(() => {
+    sessionStorage.setItem("intentos-workspace", JSON.stringify({ recordingId, workflowId, csv, bindings }));
+  }, [recordingId, workflowId, csv, bindings]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,7 +146,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-8 [overflow-wrap:anywhere]">
-      <section className="flex flex-col justify-between gap-6 rounded-3xl border border-black/[0.06] bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.04)] md:flex-row md:items-end">
+      {show("intelligence", "system") && <section className="flex flex-col justify-between gap-6 rounded-3xl border border-black/[0.06] bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.04)] md:flex-row md:items-end">
         <div className="max-w-2xl space-y-2.5">
           <div className="pill-badge w-fit">
             <span className={`h-2 w-2 rounded-full ${snapshot?.nebius.configured ? "bg-[#34c759]" : "bg-[#ff9f0a]"}`} />
@@ -149,6 +167,7 @@ export function Dashboard() {
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <IntentCore state={busy ? "reasoning" : active ? "running" : runs.some((run) => run.status === "paused") ? "paused" : runs[0]?.status === "failed" ? "failed" : runs[0]?.status === "completed" ? "completed" : "idle"} className="workspace-core" />
           <button
             className="secondary"
             disabled={!snapshot?.nebius.configured || !!busy}
@@ -160,7 +179,7 @@ export function Dashboard() {
             Check Nebius connection
           </button>
         </div>
-      </section>
+      </section>}
 
       {busy && (
         <p role="status" className="flex items-center gap-2.5 rounded-2xl border border-[#0071e3]/20 bg-[#0071e3]/[0.06] px-4 py-3 text-sm font-medium text-[#0051a8]">
@@ -179,8 +198,8 @@ export function Dashboard() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="panel flex flex-col justify-between">
+      {(show("recorder", "datasets") || section === "intelligence") && <div className="grid gap-6 lg:grid-cols-2">
+        {show("recorder", "intelligence") && <section className="panel flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -215,9 +234,9 @@ export function Dashboard() {
               </button>
             </div>
           )}
-        </section>
+        </section>}
 
-        <section className="panel flex flex-col justify-between">
+        {show("datasets") && <section className="panel flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -248,10 +267,10 @@ export function Dashboard() {
               </div>
             )}
           </div>
-        </section>
-      </div>
+        </section>}
+      </div>}
 
-      <section className="panel space-y-5">
+      {show("workflows", "intelligence", "execution", "datasets") && <section className="panel space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f5f5f7] text-xs font-semibold text-[#1d1d1f]">3</span>
@@ -386,7 +405,7 @@ export function Dashboard() {
             </div>
           </div>
         )}
-      </section>
+      </section>}
 
       {preview && (
         <section className="panel border-[#0071e3]/25 ring-4 ring-[#0071e3]/[0.06]">
@@ -439,7 +458,7 @@ export function Dashboard() {
         </section>
       )}
 
-      <section className="space-y-4" aria-labelledby="run-history">
+      {show("history", "execution", "self-healing", "approvals", "analytics", "presentation") && <section className="space-y-4" aria-labelledby="run-history">
         <div className="flex items-center justify-between">
           <h2 id="run-history">Execution and recovery history</h2>
           <span className="text-xs font-medium tabular-nums text-[#86868b]">{runs.length} runs</span>
@@ -461,7 +480,7 @@ export function Dashboard() {
             })}
           />
         ))}
-      </section>
+      </section>}
     </div>
   );
 }

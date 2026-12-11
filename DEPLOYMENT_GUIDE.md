@@ -48,7 +48,7 @@ $env:INTENTOS_DATA_DIR = Join-Path $PWD '.data'
 npm.cmd run start -- --port 3000
 ```
 
-Open [the dashboard](http://127.0.0.1:3000) at that exact host. Use **Check Nebius connection** to verify a real completion. Load the `extension` directory unpacked at `chrome://extensions` in developer mode. Reload the extension after changes, then refresh its demo tabs.
+Open [the Website](http://127.0.0.1:3000) or [the Command Center](http://127.0.0.1:3000/dashboard) at that exact host. Use **Check Nebius connection** to verify a real completion. Load the `extension` directory unpacked at `chrome://extensions` in developer mode. Reload the extension after changes, then refresh its demo tabs.
 
 ## Operation and limits
 

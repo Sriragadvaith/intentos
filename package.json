@@ -2,7 +2,9 @@
   "name": "intentos",
   "version": "1.0.0",
   "description": "Demonstration-based browser automation for local demo portals",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "test": "tsx --test tests/unit/*.test.ts",
     "dev": "next dev --hostname 127.0.0.1",
@@ -21,6 +23,7 @@
     "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -29,6 +32,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

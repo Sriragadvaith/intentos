@@ -1,5 +1,9 @@
 # IntentOS development status
 
+## Project Monolith branch update
+
+The `cinematic-frontend` branch now has a dedicated Website, procedural WebGL Intent Core, responsive navigation, 15 operational routes, quality preferences and session-preserved workflow selections. The existing demo portals and automation contracts remain in place. The production build, 17 unit tests, 10 integration tests and two live Nebius workflows passed. The two separate probes skipped because the main live tests exercised recovery. See [FRONTEND_DESIGN_REPORT.md](FRONTEND_DESIGN_REPORT.md) for visual scope and remaining limitations. Current live evidence is in `.test-data/cinematic-live`. The historical results below describe the earlier main branch.
+
 11 December 2026 · Advaith, technical lead · Kishan, research and innovation · Basheer, documentation and presentation
 
 ## Verified build
