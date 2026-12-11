@@ -1,0 +1,188 @@
+import { performance } from "node:perf_hooks";
+import { resolve } from "node:path";
+import { chromium, type Page } from "playwright";
+import { z } from "zod";
+import { approvalHeader, authorizeSubmission } from "./approval";
+import { sameValues } from "./csv";
+import { heal, HumanIntervention, matchingLocator } from "./healing";
+import { demoOrigin } from "./origin";
+import { portalPath } from "./portals";
+import { getExisting } from "./receipts";
+import type { Intervention, Recovery, RunView } from "./run-model";
+import { workflowSchema, type Workflow } from "./workflow";
+
+const receiptResponse = z.strictObject({ id: z.uuid(), duplicate: z.boolean() });
+
+export interface BrowserRun {
+  view: RunView;
+  workflow: Workflow;
+  rows: Record<string, string>[];
+  next: number;
+  repaired: Map<string, string>;
+  override?: { step: number; id: string };
+  log: (level: "info" | "warn" | "error", message: string) => void;
+  recordRecovery: (event: Recovery) => void;
+  checkpoint: () => Promise<void>;
+}
+
+export async function executeWorkflow(run: BrowserRun) {
+  const workflow = workflowSchema.parse(run.workflow);
+  const origin = demoOrigin();
+  const portal = workflow.portal;
+  const startUrl = origin + portalPath(portal);
+  const submitUrl = `${origin}/api/demo/${portal}/submit`;
+  const started = performance.now();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
+    let permit: string | undefined;
+    await context.routeWebSocket("**/*", (socket) => socket.close());
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const isAsset = url.origin === origin && url.pathname.startsWith("/_next/static/")
+        && ["script", "stylesheet", "font"].includes(request.resourceType());
+      const read = request.method() === "GET" && (isAsset || (url.href === startUrl && request.isNavigationRequest()));
+      const token = permit;
+      const write = token !== undefined && url.href === submitUrl && request.method() === "POST";
+      if (!read && !write) return route.abort("blockedbyclient");
+      if (write) permit = undefined;
+      try {
+        const response = await route.fetch({
+          ...(write ? { headers: { ...request.headers(), [approvalHeader]: token } } : {}),
+          maxRedirects: 0,
+          timeout: 10_000,
+        });
+        // Reject redirects before Chromium can follow them or forward an approval.
+        try {
+          if (response.status() >= 300 && response.status() < 400) return await route.abort("blockedbyclient");
+          await route.fulfill({ response });
+        } finally {
+          await response.dispose();
+        }
+      } catch {
+        await route.abort("failed").catch(() => {});
+      }
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(5_000);
+    for (; run.next < run.rows.length; run.next++) {
+      const number = run.next + 1;
+      const values = run.rows[run.next];
+      const rowStarted = performance.now();
+      const existing = await getExisting(portal, values);
+      if (existing && !sameValues(existing.values, values)) {
+        run.view.failed++;
+        run.log("error", `Row ${number} conflicts with an existing record. No submission made.`);
+      } else if (existing) {
+        run.view.skipped++;
+        run.log("info", `Row ${number} skipped. Verified existing receipt ${existing.id}.`);
+      } else {
+        const receipt = await executeRow(page, run, workflow, number, values, origin, submitUrl, (value) => { permit = value; });
+        if (receipt.duplicate) run.view.skipped++;
+        else run.view.verified++;
+        const outcome = receipt.duplicate ? "verified duplicate" : "verified submission";
+        run.log("info", `Row ${number} ${outcome}. Receipt ${receipt.id} · ${Math.round(performance.now() - rowStarted)} ms.`);
+      }
+      run.override = undefined;
+      await run.checkpoint();
+    }
+  } finally {
+    await browser.close();
+    run.log("info", `Browser session elapsed ${Math.round(performance.now() - started)} ms.`);
+  }
+}
+
+async function executeRow(
+  page: Page,
+  run: BrowserRun,
+  workflow: Workflow,
+  row: number,
+  values: Record<string, string>,
+  origin: string,
+  submitUrl: string,
+  arm: (value?: string) => void,
+) {
+  const form = page.locator(`form[data-intentos-form="${workflow.portal}"][data-ready=true]`);
+  let receipt: z.infer<typeof receiptResponse> | undefined;
+  for (const [index, step] of workflow.steps.entries()) {
+    const stepNumber = index + 1;
+    try {
+      switch (step.action) {
+        case "navigate": {
+          const destination = origin + step.path;
+          const response = await page.goto(destination, { waitUntil: "domcontentloaded", timeout: 12_000 });
+          if (!response?.ok() || page.url() !== destination) throw new Error("Unapproved navigation");
+          await form.waitFor({ state: "visible" });
+          break;
+        }
+        case "verify": {
+          if (!receipt) throw new Error("Missing receipt");
+          await page.locator(`[role="status"][data-receipt="${receipt.id}"]`).waitFor({ state: "visible" });
+          const persisted = await getExisting(workflow.portal, values);
+          if (persisted?.id !== receipt.id || !sameValues(persisted.values, values)) throw new Error("Receipt mismatch");
+          const evidenceDir = process.env.INTENTOS_EVIDENCE_DIR;
+          if (evidenceDir && row === run.rows.length) {
+            const filename = `${workflow.portal}-receipt-${receipt.id}.png`;
+            await page.screenshot({ path: resolve(/* turbopackIgnore: true */ evidenceDir, filename), fullPage: true })
+              .catch(() => run.log("warn", "Could not save the final receipt screenshot."));
+          }
+          break;
+        }
+        case "type":
+        case "select":
+        case "click": {
+          const target = step.target;
+          const manual = run.override?.step === stepNumber ? run.override.id : undefined;
+          const known = manual ?? run.repaired.get(target.field) ?? target.id;
+          let locator = await matchingLocator(form, target, known);
+          if (manual) {
+            run.override = undefined;
+            if (locator) {
+              run.repaired.set(target.field, manual);
+              run.recordRecovery({ row, step: stepNumber, target: target.name, replacement: manual, attempt: 0, result: "manual", detail: "Operator supplied a replacement validated against the portal." });
+            }
+          }
+          if (!locator) {
+            run.repaired.delete(target.field);
+            locator = known === target.id ? undefined : await matchingLocator(form, target, target.id);
+          }
+          if (!locator) {
+            run.log("warn", `Row ${row}, step ${stepNumber}. Selector #${known} did not match the expected control.`);
+            const replacement = await heal({ form, target, row, step: stepNumber, previous: run.view.recoveries, onAttempt: run.recordRecovery });
+            run.repaired.set(target.field, replacement.id);
+            locator = replacement.locator;
+          }
+          if (step.action === "type") await locator.fill(values[target.field]);
+          if (step.action === "select") await locator.selectOption({ value: values[target.field] });
+          if (step.action === "click") {
+            const approval = authorizeSubmission(workflow.portal, values);
+            arm(approval.token);
+            try {
+              const [response] = await Promise.all([
+                page.waitForResponse((answer) => answer.url() === submitUrl && answer.request().method() === "POST", { timeout: 12_000 }),
+                locator.click(),
+              ]);
+              if (!response.ok()) throw new Error("Submission rejected");
+              receipt = receiptResponse.parse(await response.json());
+            } finally {
+              arm();
+              approval.close();
+            }
+          }
+          break;
+        }
+      }
+    } catch (error) {
+      if (error instanceof HumanIntervention) throw error;
+      const target = "target" in step ? step.target.name : step.action;
+      const reason = step.action === "click" || step.action === "verify"
+        ? "A browser receipt could not be confirmed. Inspect the portal before retrying; persisted records are checked before another submission."
+        : "The browser could not complete this step. Check that the portal and form are available.";
+      const details: Intervention = { row, step: stepNumber, target, reason, candidates: [], canResume: true };
+      throw new HumanIntervention(details);
+    }
+  }
+  if (!receipt) throw new Error("Verified workflow returned no receipt");
+  return receipt;
+}

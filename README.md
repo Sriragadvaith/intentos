@@ -1,0 +1,65 @@
+# IntentOS
+
+**Teach once. Automate forever.**
+
+Technical lead: Advaith
+
+IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. The student registration and inventory portals have layout controls that change field positions, accessible names, IDs, and submit labels.
+
+## Run on Windows
+
+Use Node.js 22.13 or later, npm, and Chrome or Chromium. From the repository root in PowerShell:
+
+```powershell
+npm.cmd ci
+npx.cmd --no-install playwright install chromium
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm.cmd run dev
+```
+
+Open [the IntentOS dashboard](http://127.0.0.1:3000). Put your Token Factory key in `.env.local` and restart the app for generation and AI recovery. Keep the dashboard URL consistent with `DEMO_ORIGIN`.
+
+| Environment variable | Default or purpose |
+| --- | --- |
+| `NEBIUS_API_KEY` | Token Factory key for authenticated requests |
+| `NEBIUS_BASE_URL` | `https://api.tokenfactory.nebius.com/v1` |
+| `NEBIUS_MODEL` | `reflection/beam`, configurable to a chat model enabled for your account |
+| `DEMO_ORIGIN` | `http://127.0.0.1:3000` |
+| `INTENTOS_DATA_DIR` | `.data` |
+
+Run `npm.cmd run check:nebius` to make an authenticated chat completion and validate the response. The dashboard has the same check. Run `npm.cmd run check:models` to check the model catalog, native JSON-schema support, and IntentOS JSON validation. It probes Beam first, then eligible alternatives if needed. The command reports the selected model ID for `NEBIUS_MODEL`. The [Nebius Token Factory cookbook](https://dev.nebius.com/cookbook/beam-reflection-token-factory) documents the endpoint and Beam model ID.
+
+## Record, generate, and run
+
+1. Open `chrome://extensions`, enable **Developer mode**, and use **Load unpacked** to select the repository’s `extension` folder.
+2. Open the student or inventory portal from the dashboard. Restore the original layout if needed. Start the recorder from the Chrome toolbar, complete the form with a synthetic record, and submit it. Pause, resume, stop, and reset are available in the recorder.
+3. Stop recording and export JSON. Import the file in the dashboard. Upload the matching 10-row sample CSV from the dashboard and select **Generate from recording**.
+4. Inspect the generated mapping. The student sample supplies name, email and program. The demonstration supplies the academic term unless you map a column to it. Use a different email or SKU in the demonstration to keep its own receipt separate from the batch.
+5. Select **Review submissions**, inspect the normalized values, and explicitly approve the run. The dashboard shows live progress, verified receipts, duplicate skips, errors, and recovery decisions. Use **Export run log** to save the full history.
+6. To exercise recovery, change the portal layout after generating the workflow and before running it. Use rows with fresh identities so deduplication does not skip the changed form. The runner reports a selector failure, asks Nebius to choose among live controls, and validates the chosen element before using it. When a control remains uncertain after up to two attempts, the run pauses for operator input. Verify the layout or select a replacement control, then explicitly approve resuming.
+
+**Load demo template** loads a built-in workflow for validating approvals, CSV replay, and receipts without a Nebius key. The dashboard identifies workflows by their source.
+
+## Tests and evidence
+
+Build before running the Chromium suites. The test server runs on loopback port 3185 with isolated JSON storage.
+
+```powershell
+npm.cmd run build
+npm.cmd run typecheck
+npm.cmd test
+$env:INTENTOS_EVIDENCE_DIR = Join-Path $PWD '.test-data/evidence'
+npm.cmd run test:integration
+npm.cmd run check:models
+npm.cmd run check:nebius
+npm.cmd run test:live
+```
+
+The local integration suite uses Chromium, forms and storage with the provider unconfigured to verify the pause path. The live suite loads the key from the environment or `.env.local` and requires actual Token Factory responses. For each portal it records a new demonstration, generates a workflow, submits 10 rows on the original layout, changes the controls, submits 10 fresh rows and replays the latter batch. A separate recovery probe runs only when the main flow has yet to verify recovery. When the evidence directory is set, tests save screenshots, recording exports, timings, receipts, and recovery decisions there. Use a fresh evidence directory to keep results from different runs separate.
+
+## Runtime boundaries
+
+- The app runs as one local Node.js process. JSON stores recordings, workflows, portal variants, receipts, and run history. Pending approvals expire. A paused run can be resumed until it expires or the server restarts.
+- The execution engine allows only the configured HTTP loopback origin and the selected demo route, associated app assets, and the approved submission endpoint. It blocks redirects and WebSockets. The extension scopes recording to the two demo paths on loopback.
+- The model sees recorded form metadata and CSV headers for generation, or sanitized compatible control names and types for recovery. CSV values, page HTML, and API credentials stay outside the model prompt. Zod schemas allow only supported actions and data bindings. The runner verifies that replacement controls belong to the intended field.
+- The run preview binds approved values to a short-lived, single-use submission permit. Email and SKU serve as idempotency keys. A matching duplicate reuses the existing receipt. Conflicting values for an existing key cannot overwrite it.

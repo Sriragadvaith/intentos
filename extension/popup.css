@@ -1,0 +1,5 @@
+body { font: 14px system-ui, sans-serif; padding: 12px; width: 260px; color: #172333; }
+h1 { font-size: 18px; margin: 0; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+button { padding: 6px; cursor: pointer; }
+#error { color: #a11; }

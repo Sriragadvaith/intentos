@@ -1,0 +1,37 @@
+{
+  "name": "intentos",
+  "version": "1.0.0",
+  "description": "Demonstration-based browser automation for local demo portals",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "test": "tsx --test tests/unit/*.test.ts",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test:integration": "playwright test",
+    "check:nebius": "node --env-file-if-exists=.env.local --import tsx scripts/check-nebius.ts",
+    "check:models": "node --env-file-if-exists=.env.local --import tsx scripts/check-models.ts",
+    "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "next": "^16.5.1",
+    "playwright": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}
