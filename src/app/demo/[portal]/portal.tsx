@@ -58,22 +58,23 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="space-y-2">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="space-y-3">
         <h1>{definition.title}</h1>
-        <p>{definition.description} Use synthetic data in this demo.</p>
-        <div className="flex flex-wrap items-center gap-3">
+        <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data in this demo.</p>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button type="button" className="secondary" onClick={changeLayout} disabled={busy}>
             {changed ? "Restore original layout" : "Change portal layout"}
           </button>
-          <span className="text-sm">Current layout {variant}</span>
+          <span className="pill-badge">Current layout {variant}</span>
         </div>
       </div>
+
       <form data-intentos-form={portal} data-ready={ready ? "true" : undefined} key={variant} onSubmit={submit} className="panel">
         <div className={changed ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
           {fields.map((field) => {
             const id = elementId(portal, field.key, variant);
-            const props = { id, name: field.key, "data-intentos-field": field.key, required: true, className: "mt-1 w-full" };
+            const props = { id, name: field.key, "data-intentos-field": field.key, required: true, className: "mt-1.5 w-full" };
             return (
               <div key={field.key}>
                 <label htmlFor={id}>{changed ? field.changedLabel : field.label}</label>
@@ -82,17 +83,36 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
                     <option value="" disabled>Choose an option</option>
                     {field.options.map((option) => <option key={option}>{option}</option>)}
                   </select>
-                ) : <input {...props} type={field.type} autoComplete="off" maxLength={120} min={field.type === "number" ? 0 : undefined} />}
+                ) : (
+                  <input
+                    {...props}
+                    type={field.type}
+                    autoComplete="off"
+                    maxLength={120}
+                    min={field.type === "number" ? 0 : undefined}
+                  />
+                )}
               </div>
             );
           })}
         </div>
-        <button id={elementId(portal, "submit", variant)} type="submit" data-intentos-submit disabled={busy}>
-          {changed ? definition.changedButton : definition.originalButton}
-        </button>
+        <div className="pt-2">
+          <button id={elementId(portal, "submit", variant)} type="submit" data-intentos-submit disabled={busy}>
+            {changed ? definition.changedButton : definition.originalButton}
+          </button>
+        </div>
       </form>
-      {receipt && <p role="status" data-receipt={receipt.id} className="panel">{receipt.duplicate ? "Existing" : "Saved"} {definition.entity}. Receipt {receipt.id}</p>}
-      {error && <p role="alert" className="text-red-800">{error}</p>}
+
+      {receipt && (
+        <p role="status" data-receipt={receipt.id} className="rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm font-medium text-emerald-900">
+          {receipt.duplicate ? "Existing" : "Saved"} {definition.entity}. Receipt {receipt.id}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-medium text-[#d70015]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

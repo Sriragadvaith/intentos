@@ -55,7 +55,9 @@ npm.cmd run check:nebius
 npm.cmd run test:live
 ```
 
-The local integration suite uses Chromium, forms and storage with the provider unconfigured to verify the pause path. The live suite loads the key from the environment or `.env.local` and requires actual Token Factory responses. For each portal it records a new demonstration, generates a workflow, submits 10 rows on the original layout, changes the controls, submits 10 fresh rows and replays the latter batch. A separate recovery probe runs only when the main flow has yet to verify recovery. When the evidence directory is set, tests save screenshots, recording exports, timings, receipts, and recovery decisions there. Use a fresh evidence directory to keep results from different runs separate.
+The local integration suite uses Chromium, forms and storage with the provider unconfigured to verify the pause path, plus redesigned UI responsiveness and console checks. The live suite loads the key from the environment or `.env.local` and requires actual Token Factory responses. For each portal it records a new demonstration, generates a workflow, submits 10 rows on the original layout, changes the controls, submits 10 fresh rows and replays the latter batch. A separate recovery probe runs only when the main flow has yet to verify recovery. When the evidence directory is set, tests save screenshots, recording exports, timings, receipts, and recovery decisions there. Use a fresh evidence directory to keep results from different runs separate.
+
+See [DEMO_GUIDE.md](DEMO_GUIDE.md) for the live hackathon presentation walkthrough and [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for measured verification results.
 
 ## Runtime boundaries
 

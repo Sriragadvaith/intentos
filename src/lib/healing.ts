@@ -44,6 +44,8 @@ async function snapshot(form: Locator, target: Target): Promise<Candidate[]> {
     .filter(({ name }) => name.length > 0);
 }
 
+export const MIN_CONFIDENCE = 0.75;
+
 const proposed = z.strictObject({
   candidate: z.number().int().nonnegative().nullable(),
   confidence: z.number().min(0).max(1),
@@ -56,8 +58,9 @@ export async function heal(options: {
   step: number;
   previous: Recovery[];
   onAttempt: (event: Recovery) => void;
+  propose?: (offered: Candidate[]) => Promise<z.infer<typeof proposed>>;
 }) {
-  const { form, target, row, step, previous, onAttempt } = options;
+  const { form, target, row, step, previous, onAttempt, propose } = options;
   let candidates = await snapshot(form, target);
   let reason = hasNebiusKey() ? "No safe replacement was confirmed." : "The recorded selector changed. Nebius is not configured.";
   const attempted = previous.filter((event) => event.row === row && event.step === step && event.result !== "manual");
@@ -74,8 +77,8 @@ export async function heal(options: {
     });
     let choice: z.infer<typeof proposed>;
     try {
-      choice = await completeJson(
-        'Match the failed control to one compatible replacement. Return {"candidate":0,"confidence":0.95} using a zero-based index from the list. Use null and low confidence when there is uncertainty. Consider accessible names and the action. Only propose a listed index.',
+      choice = propose ? await propose(offered) : await completeJson(
+        'Match the failed control to one compatible replacement. Return {"candidate":0,"confidence":0.95} using a zero-based index from the list. Use null and low confidence (< 0.5) when there is genuine ambiguity or no semantic match. Consider accessible names, synonyms, and the form action. Only propose a listed index.',
         { intendedControl: { name: target.name, type: target.type }, candidates: offered.map(({ name, type }, index) => ({ index, name, type })) },
         proposed,
       );
@@ -85,7 +88,7 @@ export async function heal(options: {
       continue;
     }
     const candidate = choice.candidate === null ? undefined : offered[choice.candidate];
-    if (candidate && choice.confidence >= 0.85) {
+    if (candidate && choice.confidence >= MIN_CONFIDENCE) {
       const locator = await matchingLocator(form, target, candidate.id);
       if (locator) {
         onAttempt({ ...event(), confidence: choice.confidence, result: "repaired", replacement: candidate.id, detail: "Nebius matched the control and the portal contract validated it." });
