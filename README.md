@@ -4,7 +4,7 @@
 
 Advaith leads engineering, Kishan leads research and innovation, and Basheer leads documentation and presentation.
 
-See [Project Nexus](PROJECT_NEXUS.md) for My Websites, the permissioned recorder and the controlled website tests. Public execution is disabled by default. [Omega III](PROJECT_OMEGA_PHASE_III_REPORT.md) describes the optional cinematic explanations.
+The `nexus-infinity` branch contains the Monolith frontend, Cortex Universal engine, Omega I–III experiences and Nexus website tools. See [Project Nexus](PROJECT_NEXUS.md) for My Websites, the permissioned recorder and the controlled website tests. Public execution is disabled by default. [Omega III](PROJECT_OMEGA_PHASE_III_REPORT.md) describes the optional cinematic explanations. [Development status](DEVELOPMENT_STATUS.md) tracks the Google Forms trial and unfinished bulk workflow.
 
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
@@ -48,7 +48,7 @@ Run `npm.cmd run check:nebius` to make an authenticated chat completion and vali
 
 ## Tests and evidence
 
-Build before running the Chromium suites. The test server runs on loopback port 3185 with isolated JSON storage.
+Build before running the Chromium suites. The test server runs on loopback port 3185 with isolated storage.
 
 ```powershell
 npm.cmd run build
@@ -67,7 +67,7 @@ See [DEMO_GUIDE.md](DEMO_GUIDE.md) for the live hackathon presentation walkthrou
 
 ## Runtime boundaries
 
-- The app runs as one local Node.js process. JSON stores recordings, workflows, portal variants, receipts, and run history. Pending approvals expire. A paused run can be resumed until it expires or the server restarts.
-- The execution engine allows only the configured HTTP loopback origin and the selected demo route, associated app assets, and the approved submission endpoint. It blocks redirects and WebSockets. The extension scopes recording to the two demo paths on loopback.
+- The app runs as one local Node.js process. SQLite persists workflow and execution state; a legacy JSON mirror remains for migration compatibility. Pending approvals expire. A paused run can be resumed until it expires or the server restarts.
+- The seven-industry engine allows only the configured HTTP loopback origin and approved demo routes. Nexus has a separate permissioned runner for reviewed standard HTML websites and remains disabled for public sites by default. The extension can request narrowly scoped recording access; recording permission does not authorize execution.
 - Generation uses the recorded action order, canonical portal descriptions and CSV headers. Recovery uses sanitized compatible control names and types. CSV values, page HTML and API credentials stay outside the model prompt. Zod schemas allow only supported actions and data bindings. The runner verifies that replacement controls belong to the intended field.
 - The run preview binds approved values to a short-lived, single-use submission permit. Email and SKU serve as idempotency keys. A matching duplicate reuses the existing receipt. Conflicting values for an existing key cannot overwrite it.

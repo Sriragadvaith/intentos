@@ -1,5 +1,23 @@
 # IntentOS final test report
 
+## Nexus Infinity release gates — 12 December 2026
+
+| Check | Fresh result |
+| --- | --- |
+| TypeScript | Passed |
+| Unit tests | 31 passed, 0 failed |
+| Next.js production build | Passed |
+| Chromium integration | 21 passed, 0 failed, 2.7 minutes |
+| Nebius authentication | Validated `reflection/beam` completion |
+| Model compatibility | Catalog 640 ms; native JSON schema 436 ms; Zod JSON 447 ms |
+| Seven-industry live suite | 7 passed, 0 failed, 3.2 minutes |
+
+The seven live tests generated workflows with Nebius and asserted ten original-layout receipts, ten changed-layout receipts, ten replay skips, zero failed rows and the expected number of repaired controls for each industry. Totals: **140 verified receipts, 41 repaired controls, 70 duplicate rows skipped**. The seven industries were Education, Warehouse & Retail, Enterprise Operations, E-commerce, Pharmacy Administration, Logistics and Human Resources. The suite was run against an isolated local test server and storage. No new `INTENTOS_EVIDENCE_DIR` was supplied during this release pass, so earlier private screenshots are the available visual evidence.
+
+The Google Forms trial is separate from these seven industry totals. One approved synthetic response reached the Google confirmation page and the form owner confirmed all five field values and a one-response count increase. A later draft recording exported navigation, four text fields and one custom radio without submitting. Google-specific workflow generation, submit capture, Playwright batch execution and five/100-row processing remain open. The current Nexus runner blocks Google execution. The release PR is for review only: the local Playwright/SQLite runtime is not compatible with the Vercel-connected production backend.
+
+---
+
 ## Project Cortex (`cortex-backend`) verification — 11 December 2026
 
 On 11 December 2026 the `cortex-backend` branch passed `tsc --noEmit`, `next build`, **25 unit tests**, **13 Playwright integration tests**, Nebius `check:nebius` and `check:models` checks, and **2 live Nebius workflows** (with 2 conditional recovery probes skipped after primary recovery succeeded).

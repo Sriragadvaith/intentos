@@ -1,6 +1,12 @@
 # IntentOS security verification
 
-The `cinematic-frontend` branch preserves the server API, typed workflow validation, strict loopback origin checks, one-use approval, receipt verification and security headers. Frontend route tests and both live automation workflows passed after the redesign. The Website sends no credential to the frontend. The historical credential action below remains open.
+The `nexus-infinity` branch preserves the server API, typed workflow validation, strict loopback origin checks, one-use approval, receipt verification and security headers through Monolith, Cortex, Omega and Nexus. The Website sends no credential to the frontend. The historical credential action below remains open.
+
+## Release scan · 12 December 2026
+
+The release audit enumerated all 423 reachable Git objects and pattern-scanned their text blobs up to 2 MiB without printing candidate values. No private paths (`.env.local`, `.data`, `.test-data`, `.next`, `node_modules` or browser sessions) are tracked. The current `.env.example` contains placeholders only. Current pattern matches were synthetic test fixtures and a documented whitespace override that disables the provider. Historical `.env.example` blobs still contain the previously reported exposed credential. The account owner must confirm revocation; this release does not rewrite Git history. Pattern matching cannot prove that every possible encoded or unfamiliar secret is absent.
+
+Google Forms responder registration and metadata-only recording do not grant execution. The Nexus runner still denies the JavaScript-driven Google form. One synthetic submission received Google's confirmation and the owner verified its five values in the Responses tab. No five-record or 100-record batch has run. Keep the local API bound to loopback and do not deploy the Playwright/SQLite runner to the Vercel-connected public site.
 
 11 December 2026 · Local demonstration scope
 
