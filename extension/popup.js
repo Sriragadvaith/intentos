@@ -59,7 +59,12 @@ command("status");
 document.getElementById("grant").onclick=async()=>{
  try{
  error.textContent="";
- const scope=document.getElementById("urls").value.trim().split(/\s+/);
+ const scope=document.getElementById("urls").value.trim().split(/\s+/).map(value=>{
+   const url=new URL(value);
+   if(url.origin==="https://docs.google.com" && /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]{10,160}\/viewform\/?$/.test(url.pathname)
+     && [...url.searchParams.keys()].every(key=>key==="usp") && !url.hash)return url.origin+url.pathname;
+   return value;
+ });
  const {origin}=new URL(scope[0]);
  if(!scope.every(url=>new URL(url).origin===origin))throw Error("Use one website at a time.");
  if(origin!=="http://127.0.0.1:3197" && (!origin.startsWith("https://")||!await chrome.permissions.request({origins:[origin+"/*"]})))throw Error("Website access declined.");
@@ -67,7 +72,7 @@ document.getElementById("grant").onclick=async()=>{
  const result=await chrome.runtime.sendMessage({kind:"control",command:"website",scope,tabId:tab.id,url:tab.url});
  if(result.error)throw Error(result.error);
  state=result.state;render();
- }catch{error.textContent="Select exact authorized URLs on the active website and grant access."}
+ }catch(failure){error.textContent=failure instanceof Error?failure.message:"Check the authorized website URL and Chrome permission."}
 };
 document.getElementById("revoke").onclick=async()=>{
  const origins=(await chrome.permissions.getAll()).origins.filter(o=>o.startsWith("https://"));

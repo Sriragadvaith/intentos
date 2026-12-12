@@ -1,6 +1,15 @@
 const storageKey = "intentos-recording";
 const popupUrl = chrome.runtime.getURL("popup.html");
 const actionsLimit = 250;
+const googleResponder = /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]{10,160}\/viewform\/?$/;
+function scopedUrl(url) {
+  const parsed = new URL(url);
+  if (parsed.origin === "https://docs.google.com" && googleResponder.test(parsed.pathname)
+    && [...parsed.searchParams.keys()].every(key => key === "usp") && !parsed.hash) {
+    return parsed.origin + parsed.pathname;
+  }
+  return url;
+}
 let queue = Promise.resolve();
 
 const initial = () => ({ status: "idle", tabId: null, origin: "", actions: [] });
@@ -36,7 +45,7 @@ function add(state, action) {
 }
 
 async function inject(tabId,url,scope){
- if(!scope.includes(url))throw Error("Outside scope");
+ if(!scope.includes(scopedUrl(url)))throw Error("Outside scope");
  const u=new URL(url);
  if(u.origin!=="http://127.0.0.1:3197" && (u.protocol!=="https:"||!await chrome.permissions.contains({origins:[u.origin+"/*"]})))throw Error("Permission required");
  await chrome.scripting.executeScript({target:{tabId},files:["nexus.js"]});
@@ -70,7 +79,8 @@ async function updateFromPopup(state, message) {
      const {origin,pathname}=new URL(url);
      for(const value of scope){
        const u=new URL(value);
-       if(value!==origin+u.pathname||!/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(u.pathname)||/login|signin|logout|cookie|password|token|oauth|session|secret|captcha|[a-z0-9_-]{32}/i.test(u.pathname))throw Error("Unsupported page");
+       const google=origin==="https://docs.google.com" && googleResponder.test(u.pathname);
+       if(value!==origin+u.pathname||!google&&!/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(u.pathname)||!google&&/login|signin|logout|cookie|password|token|oauth|session|secret|captcha|[a-z0-9_-]{32}/i.test(u.pathname))throw Error("Unsupported page");
      }
      await inject(tabId,url,scope);
      return add({...initial(),origin,scope,tabId,status:"recording"},{action:"navigate",path:pathname});
@@ -109,7 +119,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   const operation = useState(async (state) => {
     if (message.kind === "control" && sender.url === popupUrl) return updateFromPopup(state, message);
     if(state.scope){
-     if(message.kind!=="nexus"||state.status!=="recording"||sender.frameId!==0||sender.tab?.id!==state.tabId||!state.scope.includes(sender.url))return state;
+     if(message.kind!=="nexus"||state.status!=="recording"||sender.frameId!==0||sender.tab?.id!==state.tabId||!state.scope.includes(scopedUrl(sender.url)))return state;
      if(state.origin.startsWith("https:")&&!await chrome.permissions.contains({origins:[state.origin+"/*"]}))return {...state,status:"stopped"};
      const a=message.action;
      if(a.action==="submit"){
