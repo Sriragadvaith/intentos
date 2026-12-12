@@ -54,7 +54,7 @@ test("Nexus isolated website onboarding, scoped extension and approved replay", 
         (await context.waitForEvent("serviceworker"));
       const popup = await context.newPage();
       await popup.goto(new URL("/popup.html", worker.url()).href);
-      await popup.locator("summary").click();
+      await popup.getByText("My Websites", {exact:true}).click();
       await popup.locator("#urls").fill(origin + "/entry");
       await tab.bringToFront();
       const grant = () =>

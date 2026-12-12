@@ -5,6 +5,8 @@ let state;
 function render() {
   const { status, actions, limitReached } = state;
   document.getElementById("status").textContent = `${status[0].toUpperCase() + status.slice(1)} · ${actions.length} actions${limitReached ? " · recording limit reached" : ""}`;
+  const review=document.getElementById("review");
+  review.replaceChildren(...actions.map(a=>{const li=document.createElement("li");li.textContent=[a.action,a.target?.label||a.label||a.path].filter(Boolean).join(" · ");return li}));
   controls.start.disabled = ["recording", "paused"].includes(status);
   controls.pause.disabled = status !== "recording";
   controls.resume.disabled = status !== "paused";

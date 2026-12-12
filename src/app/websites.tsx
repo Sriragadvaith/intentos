@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { inspectRegistration } from "@/lib/registration";
 import type { Site, Plan } from "@/lib/nexus";
 type Registered = Site & { enabled: boolean; id: string };
 type Saved = Plan & { id: string };
@@ -25,7 +26,11 @@ async function call<T>(body?: object): Promise<T> {
           body: JSON.stringify(body),
         }
       : { cache: "no-store" },
-  );
+  ).catch(() => {
+    throw Error(
+      "Could not reach the local IntentOS server. Check the connection and try again.",
+    );
+  });
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "Request failed.");
   return data;
@@ -46,6 +51,15 @@ function match(recording: Plan["recording"], columns: string[]) {
   );
 }
 export function Websites({ prompt = false }: { prompt?: boolean }) {
+  const [urlsInput, setUrlsInput] = useState("");
+  let inspection = "";
+  if (urlsInput.trim()) {
+    try {
+      inspection = inspectRegistration(urlsInput).summary;
+    } catch (e) {
+      inspection = (e as Error).message;
+    }
+  }
   const [sites, setSites] = useState<Registered[]>([]);
   const [plans, setPlans] = useState<Saved[]>([]);
   const [siteId, select] = useState("");
@@ -125,9 +139,15 @@ export function Websites({ prompt = false }: { prompt?: boolean }) {
               : "Execution disabled · registration and planning only"}
           </p>
           <p>
-            Paste these exact URLs into My Websites in the extension. Record
-            navigation first, then fill one form and submit. Login pages must
-            stay separate.
+            {site.origin === "https://docs.google.com" ? (
+              "Google Forms registration saved. Recording and execution require a verified Google Forms adapter."
+            ) : (
+              <>
+                Paste these exact URLs into My Websites in the extension. Record
+                navigation first, then fill one form and submit. Login pages
+                must stay separate.
+              </>
+            )}
           </p>
           <pre>{site.paths.map((path) => site.origin + path).join("\n")}</pre>
           <button
@@ -479,26 +499,15 @@ export function Websites({ prompt = false }: { prompt?: boolean }) {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
                 void task(async () => {
-                  const urls = String(data.get("urls"))
-                    .trim()
-                    .split(/\s+/)
-                    .map((s) => new URL(s));
-                  const origin = urls[0].origin;
-                  if (
-                    urls.some(
-                      (u) =>
-                        u.origin !== origin || u.href !== origin + u.pathname,
-                    )
-                  )
-                    throw Error(
-                      "Use exact URLs from one origin without credentials or queries.",
-                    );
+                  const { origin, paths } = inspectRegistration(
+                    String(data.get("urls")),
+                  );
                   const r = await call<{ id: string }>({
                     op: "register",
                     site: {
                       name: data.get("name"),
                       origin,
-                      paths: urls.map((u) => u.pathname),
+                      paths,
                       login: data.get("login") || undefined,
                       consent: data.has("consent"),
                     },
@@ -516,6 +525,8 @@ export function Websites({ prompt = false }: { prompt?: boolean }) {
                 Allowed URLs including submission destination
                 <textarea
                   name="urls"
+                  value={urlsInput}
+                  onChange={(e) => setUrlsInput(e.target.value)}
                   required
                   placeholder="One exact HTTPS URL per line"
                 />
@@ -528,6 +539,7 @@ export function Websites({ prompt = false }: { prompt?: boolean }) {
                 <input name="consent" type="checkbox" required /> I have
                 permission to automate these pages.
               </label>
+              <p aria-live="polite">{inspection}</p>
               <button>Register website</button>
             </form>
           </details>

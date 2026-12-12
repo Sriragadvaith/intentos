@@ -1,3 +1,4 @@
+import { googleFormsOrigin, responderPath } from "./registration";
 import { z } from "zod";
 import { randomUUID, createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";
@@ -30,7 +31,10 @@ export const path = z
 export const siteSchema = z.strictObject({
   name: label,
   origin: z.string().max(220),
-  paths: z.array(path).min(1).max(12),
+  paths: z
+    .array(z.union([path, z.string().regex(responderPath)]))
+    .min(1)
+    .max(12),
   login: path.optional(),
   consent: z.literal(true),
 });
@@ -45,14 +49,23 @@ function lab(origin: string) {
 }
 export function authorized(origin: string) {
   return (
-    lab(origin) ||
-    (process.env.INTENTOS_ENABLE_EXTERNAL_PROFILES === "true" &&
-      process.env.INTENTOS_NEXUS_ORIGINS?.split(",")
-        .map((x) => x.trim())
-        .includes(origin) === true)
+    origin !== googleFormsOrigin &&
+    (lab(origin) ||
+      (process.env.INTENTOS_ENABLE_EXTERNAL_PROFILES === "true" &&
+        process.env.INTENTOS_NEXUS_ORIGINS?.split(",")
+          .map((x) => x.trim())
+          .includes(origin) === true))
   );
 }
 export function validateSite(site: Site) {
+  requireSafe(
+    site.paths.every((value) =>
+      site.origin === googleFormsOrigin
+        ? responderPath.test(value)
+        : path.safeParse(value).success,
+    ),
+    "Use a valid responder link on Google Forms or a simple authorized path on other websites.",
+  );
   requireSafe(
     lab(site.origin) ||
       (/^https:\/\/(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,24}$/.test(

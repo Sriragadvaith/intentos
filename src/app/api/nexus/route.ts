@@ -73,7 +73,34 @@ export function GET(req: Request) {
 }
 export async function POST(req: Request) {
   try {
-    const body = requestSchema.parse(await localJson(req));
+    const raw = await localJson(req);
+    if (
+      raw &&
+      typeof raw === "object" &&
+      "op" in raw &&
+      raw.op === "register"
+    ) {
+      const parsed = requestSchema.safeParse(raw);
+      if (!parsed.success) {
+        const key = parsed.error.issues[0]?.path[1];
+        return Response.json(
+          {
+            error:
+              key === "consent"
+                ? "Confirm permission to register this website."
+                : key === "paths"
+                  ? "Use one to twelve exact page paths. Long identifiers are accepted only for Google Forms responder links."
+                  : key === "name"
+                    ? "Enter a short non-sensitive website name."
+                    : key === "login"
+                      ? "Use a separate, simple login path beginning with /."
+                      : "Invalid website profile. Check the origin and required fields.",
+          },
+          { status: 400 },
+        );
+      }
+    }
+    const body = requestSchema.parse(raw);
     switch (body.op) {
       case "register":
         return json({ id: save("site", validateSite(body.site)) });

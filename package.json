@@ -6,6 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "datasets:prepare": "tsx scripts/prepare-csv-batches.ts",
     "test": "tsx --test tests/unit/*.test.ts",
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",

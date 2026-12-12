@@ -31,3 +31,11 @@ IntentOS operates as a generalized 7-industry agentic browser automation engine 
 - **`npm.cmd run test:live`**: **2 passed, 2 skipped**; standalone recovery probes (`npx.cmd playwright test --config=playwright.live.config.ts -g "independent live"` in fresh DB): **2 passed, 0 failed** (`10.7 s` students, `10.2 s` inventory).
 
 See [UNIVERSAL_ENGINE_REPORT.md](UNIVERSAL_ENGINE_REPORT.md), [PROJECT_OMEGA_REPORT.md](PROJECT_OMEGA_REPORT.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md), and [SECURITY_REPORT.md](SECURITY_REPORT.md).
+
+## Nexus Infinity development checkpoint
+
+The local nexus-infinity branch starts at integrated commit 1a93f4c. URL preflight recognizes Google Forms responder links, removes sharing parameters and rejects prefilled links. The long-ID exception applies only to the canonical responder path on docs.google.com. Registration stores the exact path and leaves Google execution disabled. Preflight identifies URL compatibility only. It does not inspect live controls or establish permission. No owned responder link or owner response readback was available for live Google testing.
+
+The extension popup includes a metadata-only recording review. For offline preparation use `npm.cmd run datasets:prepare -- first.csv second.csv`. Supply up to 100 files with matching headings. Completed private output under .data/prepared contains JSON batches of 25 rows, an error report with row coordinates, and a completion manifest. A controlled run prepared 10,000 unique rows across 100 files into 400 batches. This count measures preprocessing only. Browser execution keeps the existing Nexus approval and batch limits.
+
+TypeScript, production compilation and 31 unit tests passed. Three focused Chromium tests passed in 23.3 seconds, including registration, scoped recorder replay and ephemeral login isolation. A final network-error copy adjustment passed typecheck. Distributed queueing, multi-user cloud deployment, advanced workflow compilation, live Google Forms submissions and wider site compatibility remain open.
