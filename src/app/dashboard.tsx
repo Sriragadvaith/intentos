@@ -91,6 +91,13 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
   const [examplePortal, setExamplePortal] = useState<PortalId>("students");
   const [templateId, setTemplateId] = useState<string>(workflowTemplates[0]?.id ?? "bulk-product-listing");
   const [showEcosystem, setShowEcosystem] = useState(false);
+  const [chronosModalWorkflowId, setChronosModalWorkflowId] = useState("");
+  const [chronosName, setChronosName] = useState("");
+  const [chronosMode, setChronosMode] = useState<"manual" | "once" | "daily" | "weekly" | "monthly" | "interval" | "dataset_watch" | "workflow_chain">("daily");
+  const [chronosTz, setChronosTz] = useState("Asia/Kolkata");
+  const [chronosFolder, setChronosFolder] = useState("default");
+  const [chronosPolicy, setChronosPolicy] = useState<"create_only" | "create_and_update">("create_only");
+  const [chronosApproved, setChronosApproved] = useState(false);
   const show = (...sections: string[]) => section === "dashboard" || sections.includes(section);
 
   useEffect(() => {
@@ -178,6 +185,14 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
       "duplicate.skipped",
       "intervention.required",
       "execution.completed",
+      "automation.created",
+      "automation.triggered",
+      "automation.paused",
+      "automation.completed",
+      "dataset.detected",
+      "dataset.quarantined",
+      "report.generated",
+      "workflow.chained",
     ];
     source.onopen = () => setSseConnected(true);
     source.onerror = () => setSseConnected(false);
@@ -984,6 +999,21 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
                 >
                   Export workflow JSON
                 </button>
+                {runs.some((r) => r.workflowId === workflow.id && r.status === "completed") && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={locked}
+                    onClick={() => {
+                      setChronosModalWorkflowId(workflow.id);
+                      setChronosName(`${workflow.title} · Recurring`);
+                      setChronosFolder(`${workflow.portal}-watch`);
+                      setChronosApproved(false);
+                    }}
+                  >
+                    Enable Future Automation
+                  </button>
+                )}
                 <button
                   className="ml-auto"
                   disabled={locked || active}
@@ -1094,19 +1124,115 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
             </div>
           )}
           {runs.map((entry, index) => (
-            <RunDetails
-              key={entry.id}
-              run={entry}
-              expanded={index < 2 || entry.status === "paused"}
-              busy={!!busy || active}
-              dispatch={(operation, payload) =>
-                runTask("Updating run", async () => {
-                  await api(operation, payload);
-                  setSnapshot(await api<Snapshot>());
-                })
-              }
-            />
+            <div key={entry.id} className="space-y-2">
+              <RunDetails
+                run={entry}
+                expanded={index < 2 || entry.status === "paused"}
+                busy={!!busy || active}
+                dispatch={(operation, payload) =>
+                  runTask("Updating run", async () => {
+                    await api(operation, payload);
+                    setSnapshot(await api<Snapshot>());
+                  })
+                }
+              />
+              {entry.status === "completed" && (
+                <div className="flex flex-wrap items-center justify-end gap-2 px-1">
+                  <button
+                    type="button"
+                    className="secondary !py-1.5 !text-xs"
+                    disabled={locked}
+                    onClick={() => {
+                      setChronosModalWorkflowId(entry.workflowId);
+                      setChronosName(`${entry.title} · Future Automation`);
+                      setChronosFolder(`${entry.portal}-watch`);
+                      setChronosApproved(false);
+                    }}
+                  >
+                    Enable Future Automation
+                  </button>
+                  <a className="text-xs underline text-[#515154]" href={`/api/intentos/reports?id=${entry.id}&format=csv`} download>
+                    Report CSV
+                  </a>
+                </div>
+              )}
+            </div>
           ))}
+          {chronosModalWorkflowId && (
+            <div className="panel border-[#0071e3]/30 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3>Configure Future Automation</h3>
+                <button type="button" className="secondary !py-1 !text-xs" onClick={() => setChronosModalWorkflowId("")}>
+                  Close
+                </button>
+              </div>
+              <p className="text-xs text-[#515154]">
+                Reuses saved workflow, approved profile, column mappings, recovery memory, and existing receipts.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                <div>
+                  <label htmlFor="dash-chronos-name">Name</label>
+                  <input id="dash-chronos-name" className="mt-1 w-full" value={chronosName} onChange={(e) => setChronosName(e.target.value)} />
+                </div>
+                <div>
+                  <label htmlFor="dash-chronos-mode">Mode</label>
+                  <select id="dash-chronos-mode" className="mt-1 w-full" value={chronosMode} onChange={(e) => setChronosMode(e.target.value as typeof chronosMode)}>
+                    <option value="manual">Manual trigger</option>
+                    <option value="once">Scheduled date &amp; time</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="interval">Interval</option>
+                    <option value="dataset_watch">New dataset in folder</option>
+                    <option value="workflow_chain">Workflow completion</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="dash-chronos-tz">Timezone</label>
+                  <input id="dash-chronos-tz" className="mt-1 w-full" value={chronosTz} onChange={(e) => setChronosTz(e.target.value)} />
+                </div>
+                <div>
+                  <label htmlFor="dash-chronos-policy">Operation policy</label>
+                  <select id="dash-chronos-policy" className="mt-1 w-full" value={chronosPolicy} onChange={(e) => setChronosPolicy(e.target.value as typeof chronosPolicy)}>
+                    <option value="create_only">Create only (skip duplicates)</option>
+                    <option value="create_and_update">Create &amp; update changed</option>
+                  </select>
+                </div>
+                {chronosMode === "dataset_watch" && (
+                  <div>
+                    <label htmlFor="dash-chronos-folder">Watch folder</label>
+                    <input id="dash-chronos-folder" className="mt-1 w-full" value={chronosFolder} onChange={(e) => setChronosFolder(e.target.value)} />
+                  </div>
+                )}
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#1d1d1f]">
+                <input type="checkbox" checked={chronosApproved} onChange={(e) => setChronosApproved(e.target.checked)} />
+                Approve bounded future execution using existing validated workflow &amp; portal profile.
+              </label>
+              <button
+                type="button"
+                disabled={!chronosName.trim() || !chronosApproved || !!busy}
+                onClick={() =>
+                  runTask("Saving Future Automation", async () => {
+                    await api("enable-future-automation", {
+                      workflowId: chronosModalWorkflowId,
+                      name: chronosName.trim(),
+                      mode: chronosMode,
+                      timezone: chronosTz,
+                      ...(chronosMode === "dataset_watch" ? { watchFolder: chronosFolder } : {}),
+                      ...(csv?.id ? { datasetId: csv.id } : {}),
+                      operationPolicy: chronosPolicy,
+                      approved: true,
+                    });
+                    setChronosModalWorkflowId("");
+                    setMessage("Future Automation enabled. Open Automations to monitor, run, or edit schedules.");
+                  })
+                }
+              >
+                Confirm Future Automation
+              </button>
+            </div>
+          )}
         </section>
       )}
     </div>

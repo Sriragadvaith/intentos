@@ -150,8 +150,11 @@ function writeSnapshotToDb(data: Data) {
       const primaryKey = portals[receipt.portal]?.primary ?? "email";
       const identityKey = receipt.values[primaryKey] ?? receipt.id;
       db.prepare(`
-        INSERT OR IGNORE INTO verification_receipts (id, portal, identity_key, values_json, created_at)
+        INSERT INTO verification_receipts (id, portal, identity_key, values_json, created_at)
         VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(portal, identity_key) DO UPDATE SET
+          values_json = excluded.values_json,
+          created_at = excluded.created_at
       `).run(receipt.id, receipt.portal, identityKey, JSON.stringify(receipt.values), receipt.createdAt || now);
     }
 
@@ -162,8 +165,8 @@ function writeSnapshotToDb(data: Data) {
       db.prepare(`
         INSERT INTO execution_jobs (
           id, workflow_id, workflow_revision, title, portal, status, total, next_index,
-          verified, skipped, failed, logs_json, recoveries_json, intervention_json, duration_ms, created_at, updated_at
-        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          verified, skipped, failed, logs_json, recoveries_json, intervention_json, metrics_json, duration_ms, created_at, updated_at
+        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           status = excluded.status,
           next_index = excluded.next_index,
@@ -173,6 +176,7 @@ function writeSnapshotToDb(data: Data) {
           logs_json = excluded.logs_json,
           recoveries_json = excluded.recoveries_json,
           intervention_json = excluded.intervention_json,
+          metrics_json = excluded.metrics_json,
           duration_ms = COALESCE(excluded.duration_ms, execution_jobs.duration_ms),
           updated_at = excluded.updated_at
       `).run(
@@ -189,6 +193,12 @@ function writeSnapshotToDb(data: Data) {
         JSON.stringify(run.logs),
         JSON.stringify(run.recoveries),
         run.intervention ? JSON.stringify(run.intervention) : null,
+        JSON.stringify({
+          ...(run.updated !== undefined ? { updated: run.updated } : {}),
+          ...(run.automationId ? { automationId: run.automationId } : {}),
+          ...(run.sourceDataset ? { sourceDataset: run.sourceDataset } : {}),
+          ...(run.operationPolicy ? { operationPolicy: run.operationPolicy } : {}),
+        }),
         run.durationMs ?? null,
         run.createdAt || now,
         now,
@@ -218,9 +228,9 @@ function readSnapshotFromDb(): Data {
   const receiptRows = db.prepare("SELECT id, portal, values_json, created_at FROM verification_receipts ORDER BY created_at ASC").all() as Array<{
     id: string; portal: PortalId; values_json: string; created_at: string;
   }>;
-  const jobRows = db.prepare("SELECT id, workflow_id, title, portal, status, total, verified, skipped, failed, logs_json, recoveries_json, intervention_json, duration_ms, created_at FROM execution_jobs ORDER BY created_at DESC LIMIT 100").all() as Array<{
+  const jobRows = db.prepare("SELECT id, workflow_id, title, portal, status, total, verified, skipped, failed, logs_json, recoveries_json, intervention_json, metrics_json, duration_ms, created_at FROM execution_jobs ORDER BY created_at DESC LIMIT 100").all() as Array<{
     id: string; workflow_id: string; title: string; portal: PortalId; status: RunView["status"]; total: number;
-    verified: number; skipped: number; failed: number; logs_json: string; recoveries_json: string; intervention_json: string | null; duration_ms: number | null; created_at: string;
+    verified: number; skipped: number; failed: number; logs_json: string; recoveries_json: string; intervention_json: string | null; metrics_json: string | null; duration_ms: number | null; created_at: string;
   }>;
 
   const variants = defaultVariants();
@@ -251,22 +261,29 @@ function readSnapshotFromDb(): Data {
       values: JSON.parse(row.values_json),
       createdAt: row.created_at,
     })),
-    runs: jobRows.map((row) => ({
-      id: row.id,
-      workflowId: row.workflow_id,
-      title: row.title,
-      portal: row.portal,
-      status: row.status,
-      createdAt: row.created_at,
-      total: row.total,
-      verified: row.verified,
-      skipped: row.skipped,
-      failed: row.failed,
-      ...(row.duration_ms !== null ? { durationMs: row.duration_ms } : {}),
-      logs: JSON.parse(row.logs_json),
-      recoveries: JSON.parse(row.recoveries_json),
-      ...(row.intervention_json ? { intervention: JSON.parse(row.intervention_json) } : {}),
-    })),
+    runs: jobRows.map((row) => {
+      const meta = row.metrics_json ? (JSON.parse(row.metrics_json) as Partial<Pick<RunView, "updated" | "automationId" | "sourceDataset" | "operationPolicy">>) : {};
+      return {
+        id: row.id,
+        workflowId: row.workflow_id,
+        title: row.title,
+        portal: row.portal,
+        status: row.status,
+        createdAt: row.created_at,
+        total: row.total,
+        verified: row.verified,
+        skipped: row.skipped,
+        failed: row.failed,
+        ...(meta.updated !== undefined ? { updated: meta.updated } : {}),
+        ...(meta.automationId ? { automationId: meta.automationId } : {}),
+        ...(meta.sourceDataset ? { sourceDataset: meta.sourceDataset } : {}),
+        ...(meta.operationPolicy ? { operationPolicy: meta.operationPolicy } : {}),
+        ...(row.duration_ms !== null ? { durationMs: row.duration_ms } : {}),
+        logs: JSON.parse(row.logs_json),
+        recoveries: JSON.parse(row.recoveries_json),
+        ...(row.intervention_json ? { intervention: JSON.parse(row.intervention_json) } : {}),
+      };
+    }),
   };
 }
 

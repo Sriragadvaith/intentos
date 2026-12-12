@@ -8,9 +8,9 @@ The `nexus-infinity` branch contains the Monolith frontend, Cortex Universal eng
 
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
-IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, a centralized agentic orchestrator with natural language planning, real-time SSE events, permissioned website profiles, smart scheduling, and a third standard-HTML generalized portal (`/demo/facilities`).
+IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, and a centralized orchestrator. **Project Chronos (`nexus-infinity`)** adds persistent future automation (`Enable Future Automation`), the dedicated `/automations` dashboard, timezone-aware recurring scheduling (`Asia/Kolkata`), sandboxed watch-folder dataset detection with quarantine, incremental `create_and_update` receipt sync, boot-time restart recovery, and downloadable CSV/XLSX/PDF execution reports.
 
-See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), [API_CONTRACTS.md](API_CONTRACTS.md), [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md), and [WORKFLOW_ENGINE.md](WORKFLOW_ENGINE.md).
+See [PROJECT_CHRONOS_REPORT.md](PROJECT_CHRONOS_REPORT.md), [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), [API_CONTRACTS.md](API_CONTRACTS.md), [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md), and [WORKFLOW_ENGINE.md](WORKFLOW_ENGINE.md).
 
 ## Run on Windows
 
@@ -45,6 +45,14 @@ Run `npm.cmd run check:nebius` to make an authenticated chat completion and vali
 6. To exercise recovery, change the portal layout after generating the workflow and before running it. Use rows with fresh identities so deduplication does not skip the changed form. The runner reports a selector failure, asks Nebius to choose among live controls, and validates the chosen element before using it. When a control remains uncertain after up to two attempts, the run pauses for operator input. Verify the layout or select a replacement control, then explicitly approve resuming.
 
 **Load demo template** loads a built-in workflow for validating approvals, CSV replay, and receipts without a Nebius key. The dashboard identifies workflows by their source.
+
+## Enable Future Automation (Project Chronos)
+
+1. Run any approved workflow cleanly on [Command Center](http://127.0.0.1:3000/dashboard) until receipts verify.
+2. Click **Enable Future Automation** next to the completed run or under **Workflows** (or open [Automations](http://127.0.0.1:3000/automations) directly).
+3. Select the execution mode (`manual`, `once`, `daily`, `weekly`, `monthly`, `interval`, `dataset_watch`, or `workflow_chain`), timezone (default `Asia/Kolkata`), operation policy (`create_only` or `create_and_update`), and bounded approval limits (`maxRecordsPerRun`, expiry window).
+4. For folder-triggered automation, place `.csv`, `.xlsx`, or `.json` datasets inside `INTENTOS_DATA_DIR/watch/<folderName>` (or drop them in the `/automations` folder monitor panel). Valid datasets run autonomously without re-recording while malformed or formula-tainted files move to `quarantine/`.
+5. Monitor active, scheduled, paused, and completed runs in `/automations`, use `Pause`/`Resume`/`Edit`/`Run now`/`Cancel`, and export verification reports as `.csv`, `.xlsx`, or `.pdf`.
 
 ## Tests and evidence
 

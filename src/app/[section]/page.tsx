@@ -5,6 +5,7 @@ import { Dashboard } from "../dashboard";
 import { IntentCore } from "../intent-core";
 import { SectionExtras } from "../section-extras";
 import { FeatureExplorer } from "@/components/omega/feature-explorer";
+import { ChronosAutomationsView } from "@/components/chronos/automations-view";
 
 import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
 
@@ -17,6 +18,7 @@ const sections: Record<string, { number: string; title: string; lead: string; to
   workflows: { number: "04", title: "Workflow Studio", lead: "Map every field, inspect the reusable JSON and prepare a browser run.", tone: "network" },
   datasets: { number: "05", title: "Dataset Manager", lead: "Load synthetic CSV records, check columns and bind them to form fields.", tone: "rows" },
   execution: { number: "06", title: "Execution Center", lead: "Review each submission, grant approval and follow verified browser execution.", tone: "network" },
+  automations: { number: "06B", title: "Automations", lead: "Persistent future execution, folder monitoring, incremental sync, and verified reporting.", tone: "core" },
   "self-healing": { number: "07", title: "Self-Healing Lab", lead: "Inspect actual selector failures and the model's validated recovery decisions.", tone: "fracture" },
   approvals: { number: "08", title: "Human Intervention", lead: "Resolve paused runs when the engine cannot safely identify a replacement.", tone: "fracture" },
   history: { number: "09", title: "Execution History", lead: "Read durable run logs, receipt counts and duplicate decisions.", tone: "rows" },
@@ -45,6 +47,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       {(["recorder", "datasets", "demos"] as const).map(mode => section === mode && <ImmersiveExplanation key={mode} mode={mode} />)}
       {section === "command-prompt" && <FeatureExplorer initial="prompt" />}
       {section === "execution" && <FeatureExplorer initial="execution" live />}
+      {section === "automations" && <ChronosAutomationsView />}
       {section === "self-healing" && <FeatureExplorer initial="healing" live />}
       {section === "docs" && <FeatureExplorer initial="docs" />}
       {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system","command-prompt"].includes(section) && <Dashboard section={section} />}

@@ -11,6 +11,7 @@ const links = [
   { href: "/recorder", label: "Recorder" },
   { href: "/workflows", label: "Workflows" },
   { href: "/execution", label: "Execution" },
+  { href: "/automations", label: "Automations" },
   { href: "/self-healing", label: "Self-Healing" },
   { href: "/demos", label: "Demo Portals" },
   { href: "/websites", label: "My Websites" },

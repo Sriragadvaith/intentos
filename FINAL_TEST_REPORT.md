@@ -1,6 +1,22 @@
 # IntentOS final test report
 
-## Nexus Infinity release gates — 12 December 2026
+## Project Chronos release gates (`nexus-infinity`) — 12 December 2026
+
+| Check | Fresh result |
+| --- | --- |
+| TypeScript (`npm.cmd run typecheck`) | Passed (`0` errors) |
+| Unit tests (`npm.cmd test`) | **36 passed, 0 failed** (`6,833 ms`) |
+| Next.js production build (`npm.cmd run build`) | Passed (zero Turbopack warnings) |
+| Chromium integration (`npm.cmd run test:integration`) | **23 passed, 0 failed** (`7.1 m`) |
+| Nebius authentication (`check:nebius`) | Validated `reflection/beam` completion |
+| Model compatibility (`check:models`) | Catalog `7,644 ms`; native JSON schema `1,278 ms`; Zod JSON `2,612 ms` |
+| Seven-industry live suite (`npm.cmd run test:universal`) | **7 passed, 0 failed** (`6.3 m`): **140 verified receipts**, **41 repaired controls**, **70 duplicates skipped** (`.test-data/chronos-univ-ev-eb21a162`) |
+
+Chronos integration coverage (`tests/integration/chronos.spec.ts`) additionally verified Chrome MV3 Pharmacy recording, `Enable Future Automation`, autonomous background folder watch & quarantine (`poison-formula.csv` quarantined; `pharmacy-delta.csv` yielding `4` verified including `1` updated quantity + `2` skipped), changed-layout healing (`pharmacy-changed.csv`), CSV/XLSX/PDF report exports, two-process OS server restart persistence (`runsCompleted >= 2` across restarts with duplicate skipping), expired approval rejection (`409`), and post-cancel execution prevention.
+
+---
+
+## Nexus Infinity release gates (prior baseline) — 12 December 2026
 
 | Check | Fresh result |
 | --- | --- |

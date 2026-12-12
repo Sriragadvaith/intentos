@@ -14,16 +14,21 @@ export async function getExisting(portal: PortalId, values: Record<string, strin
   return findReceipt((await readData()).receipts, portal, values);
 }
 
-export function saveReceipt(portal: PortalId, values: Record<string, string>) {
+export function saveReceipt(portal: PortalId, values: Record<string, string>, allowUpdate = false) {
   if (Object.values(values).some(looksLikeSecret)) throw new RequestError(400, "Potential credential in submission.");
   return updateData((data) => {
     const existing = findReceipt(data.receipts, portal, values);
     if (existing) {
-      if (!sameValues(existing.values, values)) throw new RequestError(409, "A record with this identifier already has different details.");
-      return { id: existing.id, duplicate: true };
+      if (!sameValues(existing.values, values)) {
+        if (!allowUpdate) throw new RequestError(409, "A record with this identifier already has different details.");
+        existing.values = values;
+        existing.createdAt = new Date().toISOString();
+        return { id: existing.id, duplicate: false, updated: true };
+      }
+      return { id: existing.id, duplicate: true, updated: false };
     }
     const id = randomUUID();
     data.receipts.push({ id, portal, values, createdAt: new Date().toISOString() });
-    return { id, duplicate: false };
+    return { id, duplicate: false, updated: false };
   });
 }

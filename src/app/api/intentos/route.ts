@@ -1,8 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import {
+  controlAutomation,
+  enableFutureAutomation,
+  executeAutomation,
+  getChronosArchitectureStatus,
+  listAutomations,
+  previewIncrementalDiff,
+  tickChronos,
+  updateAutomationConfig,
+} from "@/lib/chronos";
 import { parseCsv, parseDataset, toSafeCsv, validateRows } from "@/lib/datasets";
 import { backupSqliteDatabase, getDatabaseStats, getDb, getOperationalAnalytics } from "@/lib/db";
 import { emitEvent, listRecentAuditEvents } from "@/lib/events";
+import { listWatchedFiles, scanAuthorizedFolder, writeDatasetFileToWatchFolder } from "@/lib/folder-watcher";
 import { allowRead, errorResponse, localJson, RequestError } from "@/lib/http";
 import { proposeFieldMappings } from "@/lib/mapper";
 import {
@@ -18,6 +29,7 @@ import { getOrchestratorDiagnostics, learnFromMultipleDemonstrations, orchestrat
 import { planFromInstruction } from "@/lib/planner";
 import { portalId } from "@/lib/portals";
 import { listProfiles, registerWebsiteProfile } from "@/lib/profiles";
+import { listAutomationReports, listNotifications, markNotificationsRead } from "@/lib/reports";
 import { cancelRun, prepareRun, runHistory, startRun } from "@/lib/runs";
 import { cancelSchedule, createSchedule, listSchedules, tickDueSchedules } from "@/lib/scheduler";
 import { readData, updateData } from "@/lib/store";
@@ -101,6 +113,60 @@ const command = z.discriminatedUnion("operation", [
   z.strictObject({ operation: z.literal("approve-run"), id: z.uuid(), approved: z.literal(true) }),
   z.strictObject({ operation: z.literal("resume-run"), id: z.uuid(), approved: z.literal(true), replacementId: targetId.optional() }),
   z.strictObject({ operation: z.literal("cancel-run"), id: z.uuid() }),
+  z.strictObject({
+    operation: z.literal("enable-future-automation"),
+    name: z.string().trim().min(2).max(120),
+    workflowId: z.uuid(),
+    mode: z.enum(["manual", "once", "daily", "weekly", "monthly", "interval", "dataset_watch", "workflow_chain"]),
+    timezone: z.string().max(64).optional(),
+    intervalMinutes: z.number().min(0.02).max(43_200).optional(),
+    runAt: z.string().max(64).optional(),
+    watchFolder: z.string().max(64).optional(),
+    triggerWorkflowId: z.uuid().optional(),
+    datasetId: z.uuid().optional(),
+    datasetMode: z.enum(["append", "replace"]).optional(),
+    operationPolicy: z.enum(["create_only", "create_and_update"]).optional(),
+    maxRuns: z.number().int().min(1).max(500).optional(),
+    maxRecordsPerRun: z.number().int().min(1).max(250).optional(),
+    maxFrequencyPerDay: z.number().int().min(1).max(500).optional(),
+    expiresInHours: z.number().min(0.0001).max(8_760).optional(),
+    emailNotifyTo: z.string().max(120).optional(),
+    approved: z.boolean(),
+  }),
+  z.strictObject({
+    operation: z.literal("update-automation"),
+    id: z.uuid(),
+    name: z.string().trim().min(2).max(120).optional(),
+    mode: z.enum(["manual", "once", "daily", "weekly", "monthly", "interval", "dataset_watch", "workflow_chain"]).optional(),
+    timezone: z.string().max(64).optional(),
+    intervalMinutes: z.number().min(0.02).max(43_200).optional(),
+    runAt: z.string().max(64).optional(),
+    watchFolder: z.string().max(64).optional(),
+    datasetId: z.uuid().optional(),
+    datasetMode: z.enum(["append", "replace"]).optional(),
+    operationPolicy: z.enum(["create_only", "create_and_update"]).optional(),
+    maxRuns: z.number().int().min(1).max(500).optional(),
+    maxRecordsPerRun: z.number().int().min(1).max(250).optional(),
+    expiresInHours: z.number().min(0.0001).max(8_760).optional(),
+    renewApproval: z.boolean().optional(),
+  }),
+  z.strictObject({
+    operation: z.literal("automation-action"),
+    id: z.uuid(),
+    action: z.enum(["enable", "disable", "pause", "resume", "cancel", "run-now"]),
+    datasetId: z.uuid().optional(),
+  }),
+  z.strictObject({ operation: z.literal("preview-incremental"), workflowId: z.uuid(), datasetId: z.uuid() }),
+  z.strictObject({
+    operation: z.literal("add-watch-file"),
+    folderName: z.string().max(64).optional(),
+    filename: z.string().trim().min(1).max(160),
+    csv: z.string().max(250_000).optional(),
+    base64: z.string().max(2_800_000).optional(),
+  }),
+  z.strictObject({ operation: z.literal("scan-watch-folder"), automationId: z.uuid() }),
+  z.strictObject({ operation: z.literal("tick-chronos") }),
+  z.strictObject({ operation: z.literal("mark-notifications-read") }),
 ]);
 
 function listSavedDatasets() {
@@ -150,6 +216,11 @@ export async function GET(request: Request) {
       analytics: getOperationalAnalytics(),
       orchestrator: getOrchestratorDiagnostics(),
       templates: workflowTemplates,
+      automations: listAutomations(),
+      automationReports: listAutomationReports(),
+      automationNotifications: listNotifications(),
+      watchedFiles: listWatchedFiles(),
+      workerArchitecture: getChronosArchitectureStatus(),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
@@ -334,6 +405,48 @@ export async function POST(request: Request) {
       case "approve-run": return Response.json(await startRun(input.id, false), { status: 202 });
       case "resume-run": return Response.json(await startRun(input.id, true, input.replacementId), { status: 202 });
       case "cancel-run": await cancelRun(input.id); return Response.json({ cancelled: true });
+      case "enable-future-automation": {
+        const created = await enableFutureAutomation(input);
+        return Response.json(created, { status: 201 });
+      }
+      case "update-automation": {
+        const { id, ...patch } = input;
+        return Response.json(await updateAutomationConfig(id, patch));
+      }
+      case "automation-action": {
+        if (input.action === "run-now") {
+          return Response.json(await executeAutomation(input.id, { overrideDatasetId: input.datasetId, ignoreScheduleDue: true }), { status: 202 });
+        }
+        return Response.json(await controlAutomation(input.id, input.action));
+      }
+      case "preview-incremental": {
+        const workflow = (await readData()).workflows.find((w) => w.id === input.workflowId);
+        if (!workflow) throw new RequestError(404, "Workflow was not found.");
+        const ds = getDb().prepare("SELECT columns_json, rows_json FROM datasets WHERE id = ?").get(input.datasetId) as
+          | { columns_json: string; rows_json: string }
+          | undefined;
+        if (!ds) throw new RequestError(404, "Dataset was not found.");
+        return Response.json(await previewIncrementalDiff(workflow, JSON.parse(ds.rows_json), JSON.parse(ds.columns_json)));
+      }
+      case "add-watch-file": {
+        const content = input.base64 ? Buffer.from(input.base64, "base64") : (input.csv ?? "");
+        if (!content || content.length === 0) throw new RequestError(400, "Provide file content to drop into watch folder.");
+        const written = await writeDatasetFileToWatchFolder({
+          folderName: input.folderName,
+          filename: input.filename,
+          content,
+        });
+        return Response.json(written, { status: 201 });
+      }
+      case "scan-watch-folder": {
+        const auto = listAutomations().find((a) => a.id === input.automationId);
+        if (!auto) throw new RequestError(404, "Automation was not found.");
+        const workflow = (await readData()).workflows.find((w) => w.id === auto.workflowId);
+        if (!workflow) throw new RequestError(404, "Linked workflow was not found.");
+        return Response.json(await scanAuthorizedFolder({ automationId: auto.id, watchFolder: auto.watchFolder, workflow }));
+      }
+      case "tick-chronos": return Response.json(await tickChronos());
+      case "mark-notifications-read": return Response.json({ updated: markNotificationsRead() });
     }
   } catch (error) {
     return errorResponse(error);

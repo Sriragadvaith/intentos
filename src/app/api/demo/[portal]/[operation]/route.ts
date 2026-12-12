@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { approvalHeader, consumeSubmission } from "@/lib/approval";
+import { approvalHeader, consumeSubmissionPermit } from "@/lib/approval";
 import { errorResponse, localJson, RequestError } from "@/lib/http";
 import { portalId, portals } from "@/lib/portals";
 import { saveReceipt } from "@/lib/receipts";
@@ -20,10 +20,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ por
     if (operation === "submit") {
       const values = portals[id].values.parse(input);
       const token = request.headers.get(approvalHeader);
-      if (token !== null && !consumeSubmission(token, id, values)) {
-        throw new RequestError(403, "This automated submission lacks a matching approval.");
+      let allowUpdate = false;
+      if (token !== null) {
+        const consumed = consumeSubmissionPermit(token, id, values);
+        if (!consumed.valid) throw new RequestError(403, "This automated submission lacks a matching approval.");
+        allowUpdate = consumed.allowUpdate;
       }
-      return Response.json(await saveReceipt(id, values));
+      return Response.json(await saveReceipt(id, values, allowUpdate));
     }
     throw new RequestError(404, "Unknown demo operation.");
   } catch (error) {

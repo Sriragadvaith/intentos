@@ -19,6 +19,7 @@ export function integrationConfig(live: boolean): PlaywrightTestConfig {
         DEMO_ORIGIN: origin,
         INTENTOS_NEXUS_LAB: "true",
         INTENTOS_DATA_DIR: process.env.INTENTOS_TEST_DATA_DIR!,
+        INTENTOS_TEST_ACCELERATE: "1",
         ...(live || process.env.NEXUS_LIVE==="1" ? {} : { NEBIUS_API_KEY: " " }),
       },
     },

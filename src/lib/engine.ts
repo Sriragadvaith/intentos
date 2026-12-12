@@ -12,7 +12,7 @@ import { getExisting } from "./receipts";
 import type { Intervention, Recovery, RunView } from "./run-model";
 import { workflowSchema, type Workflow } from "./workflow";
 
-const receiptResponse = z.strictObject({ id: z.uuid(), duplicate: z.boolean() });
+const receiptResponse = z.strictObject({ id: z.uuid(), duplicate: z.boolean(), updated: z.boolean().optional() });
 
 export interface BrowserRun {
   view: RunView;
@@ -20,6 +20,7 @@ export interface BrowserRun {
   rows: Record<string, string>[];
   next: number;
   repaired: Map<string, string>;
+  operationPolicy?: "create_only" | "create_and_update";
   override?: { step: number; id: string };
   log: (level: "info" | "warn" | "error", message: string) => void;
   recordRecovery: (event: Recovery) => void;
@@ -83,23 +84,25 @@ export async function executeWorkflow(run: BrowserRun) {
       const rowStarted = performance.now();
       emitEvent("record.started", `Processing row ${number} of ${run.rows.length}.`, { jobId: run.view.id });
       const existing = await getExisting(portal, values);
-      if (existing && !sameValues(existing.values, values)) {
+      const isUpdate = Boolean(existing && !sameValues(existing.values, values) && run.operationPolicy === "create_and_update");
+      if (existing && !sameValues(existing.values, values) && !isUpdate) {
         run.view.failed++;
         run.log("error", `Row ${number} conflicts with an existing record. No submission made.`);
-      } else if (existing) {
+      } else if (existing && sameValues(existing.values, values)) {
         run.view.skipped++;
         run.log("info", `Row ${number} skipped. Verified existing receipt ${existing.id}.`);
         emitEvent("duplicate.skipped", `Row ${number} skipped duplicate (${existing.id}).`, { jobId: run.view.id });
       } else {
-        const receipt = await executeRow(page, run, workflow, number, values, origin, submitUrl, (value) => { permit = value; });
+        const receipt = await executeRow(page, run, workflow, number, values, origin, submitUrl, (value) => { permit = value; }, isUpdate);
         if (receipt.duplicate) {
           run.view.skipped++;
           emitEvent("duplicate.skipped", `Row ${number} verified existing receipt ${receipt.id}.`, { jobId: run.view.id });
         } else {
           run.view.verified++;
+          if (receipt.updated || isUpdate) run.view.updated = (run.view.updated ?? 0) + 1;
           emitEvent("receipt.verified", `Row ${number} verified receipt ${receipt.id}.`, { jobId: run.view.id });
         }
-        const outcome = receipt.duplicate ? "verified duplicate" : "verified submission";
+        const outcome = receipt.duplicate ? "verified duplicate" : (receipt.updated || isUpdate) ? "updated existing record" : "verified submission";
         run.log("info", `Row ${number} ${outcome}. Receipt ${receipt.id} · ${Math.round(performance.now() - rowStarted)} ms.`);
       }
       run.override = undefined;
@@ -120,6 +123,7 @@ async function executeRow(
   origin: string,
   submitUrl: string,
   arm: (value?: string) => void,
+  allowUpdate = false,
 ) {
   const form = portals[workflow.portal].generalized
     ? page.locator(`form[aria-label="${portals[workflow.portal].title}"][data-ready=true]`)
@@ -206,7 +210,7 @@ async function executeRow(
               receipt = { id: alreadySaved.id, duplicate: true };
               break;
             }
-            const approval = authorizeSubmission(workflow.portal, values);
+            const approval = authorizeSubmission(workflow.portal, values, allowUpdate);
             arm(approval.token);
             try {
               const [response] = await Promise.all([

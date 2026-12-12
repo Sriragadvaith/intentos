@@ -11,12 +11,20 @@ import { updateData } from "./store";
 import { workflowSchema, type Workflow } from "./workflow";
 
 type LocalRun = BrowserRun & { expires: number };
+type TerminalListener = (run: RunView) => Promise<void> | void;
 const server = globalThis as typeof globalThis & {
   intentOSRuns?: Map<string, LocalRun>;
   intentOSJobQueue?: string[];
+  intentOSTerminalListeners?: Set<TerminalListener>;
 };
 const live = (server.intentOSRuns ??= new Map<string, LocalRun>());
 const jobQueue = (server.intentOSJobQueue ??= []);
+const terminalListeners = (server.intentOSTerminalListeners ??= new Set<TerminalListener>());
+
+export function registerRunTerminalListener(listener: TerminalListener): () => void {
+  terminalListeners.add(listener);
+  return () => terminalListeners.delete(listener);
+}
 
 export function runHistory(persisted: RunView[]) {
   clearExpired();
@@ -84,6 +92,7 @@ function recordApprovalDecision(jobId: string, decision: string, scope: string, 
 export function prepareRun(
   unsafeWorkflow: Workflow,
   csvOrDataset?: string | { columns: string[]; rows: Record<string, string>[] },
+  options?: { automationId?: string; sourceDataset?: string; operationPolicy?: "create_only" | "create_and_update" },
 ) {
   clearExpired();
   if (live.size >= 20) throw new RequestError(429, "Too many pending runs. Cancel a run or wait for preparation to expire.");
@@ -105,6 +114,9 @@ export function prepareRun(
     verified: 0,
     skipped: 0,
     failed: 0,
+    ...(options?.automationId ? { automationId: options.automationId } : {}),
+    ...(options?.sourceDataset ? { sourceDataset: options.sourceDataset } : {}),
+    ...(options?.operationPolicy ? { operationPolicy: options.operationPolicy } : {}),
     logs: [],
     recoveries: [],
   };
@@ -113,6 +125,7 @@ export function prepareRun(
     rows,
     workflow,
     repaired: new Map(),
+    ...(options?.operationPolicy ? { operationPolicy: options.operationPolicy } : {}),
     next: 0,
     expires: expiresAt,
     log: (level, message) => view.logs.push({ level, message, at: new Date().toISOString() }),
@@ -236,6 +249,10 @@ async function completeRun(run: LocalRun) {
     run.log("error", "The final run state could not be written to local storage.");
     run.expires = Date.now() + 60 * 60_000;
   } finally {
+    const snapshot = structuredClone(run.view);
+    for (const listener of terminalListeners) {
+      await Promise.resolve(listener(snapshot)).catch(() => {});
+    }
     void pumpQueue();
   }
 }

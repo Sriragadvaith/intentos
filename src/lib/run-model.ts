@@ -47,7 +47,11 @@ export interface RunView {
   verified: number;
   skipped: number;
   failed: number;
+  updated?: number;
   durationMs?: number;
+  automationId?: string;
+  sourceDataset?: string;
+  operationPolicy?: "create_only" | "create_and_update";
   logs: LogEntry[];
   recoveries: Recovery[];
   intervention?: Intervention;

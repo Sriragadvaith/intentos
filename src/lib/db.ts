@@ -236,6 +236,100 @@ const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_jobs_queue ON execution_jobs(status, created_at ASC);
     `,
   },
+  {
+    version: 3,
+    name: "project_chronos_persistent_automation",
+    sql: `
+      CREATE TABLE IF NOT EXISTS automations (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        workflow_id TEXT NOT NULL,
+        workflow_revision INTEGER NOT NULL DEFAULT 1,
+        portal TEXT NOT NULL,
+        profile_id TEXT,
+        mode TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+        interval_minutes REAL,
+        run_at TEXT,
+        watch_folder TEXT,
+        trigger_workflow_id TEXT,
+        dataset_id TEXT,
+        dataset_mode TEXT NOT NULL DEFAULT 'append',
+        operation_policy TEXT NOT NULL DEFAULT 'create_only',
+        mappings_json TEXT,
+        approved_scope_json TEXT NOT NULL,
+        max_runs INTEGER NOT NULL DEFAULT 50,
+        runs_completed INTEGER NOT NULL DEFAULT 0,
+        total_verified INTEGER NOT NULL DEFAULT 0,
+        total_failed INTEGER NOT NULL DEFAULT 0,
+        total_skipped INTEGER NOT NULL DEFAULT 0,
+        total_healed INTEGER NOT NULL DEFAULT 0,
+        consecutive_failures INTEGER NOT NULL DEFAULT 0,
+        max_retries INTEGER NOT NULL DEFAULT 1,
+        next_run_at TEXT,
+        last_run_at TEXT,
+        last_run_id TEXT,
+        last_error TEXT,
+        email_notify_to TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_automations_status_next ON automations(status, next_run_at);
+      CREATE INDEX IF NOT EXISTS idx_automations_workflow ON automations(workflow_id);
+
+      CREATE TABLE IF NOT EXISTS automation_watched_files (
+        id TEXT PRIMARY KEY,
+        automation_id TEXT NOT NULL REFERENCES automations(id) ON DELETE CASCADE,
+        file_path TEXT NOT NULL,
+        file_hash TEXT NOT NULL,
+        file_size INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        dataset_id TEXT,
+        detail TEXT,
+        processed_at TEXT NOT NULL,
+        UNIQUE(automation_id, file_hash)
+      );
+      CREATE INDEX IF NOT EXISTS idx_watched_files_auto ON automation_watched_files(automation_id, processed_at DESC);
+
+      CREATE TABLE IF NOT EXISTS automation_reports (
+        id TEXT PRIMARY KEY,
+        automation_id TEXT,
+        job_id TEXT NOT NULL UNIQUE,
+        workflow_name TEXT NOT NULL,
+        portal TEXT NOT NULL,
+        execution_date TEXT NOT NULL,
+        source_dataset TEXT NOT NULL,
+        total_records INTEGER NOT NULL,
+        verified_count INTEGER NOT NULL,
+        failed_count INTEGER NOT NULL,
+        skipped_duplicates INTEGER NOT NULL,
+        updated_count INTEGER NOT NULL DEFAULT 0,
+        unconfirmed_count INTEGER NOT NULL,
+        recovery_attempts INTEGER NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        next_run_at TEXT,
+        summary_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_reports_created ON automation_reports(created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS automation_notifications (
+        id TEXT PRIMARY KEY,
+        automation_id TEXT,
+        job_id TEXT,
+        channel TEXT NOT NULL,
+        recipient TEXT,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        read_flag INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_notifications_created ON automation_notifications(created_at DESC);
+
+      ALTER TABLE schedules ADD COLUMN last_job_id TEXT;
+    `,
+  },
 ];
 
 function runMigrations(db: DatabaseSync) {
@@ -327,6 +421,10 @@ export function getDatabaseStats() {
       receipts: count("verification_receipts"),
       auditEvents: count("audit_events"),
       schedules: count("schedules"),
+      automations: count("automations"),
+      automationReports: count("automation_reports"),
+      automationWatchedFiles: count("automation_watched_files"),
+      automationNotifications: count("automation_notifications"),
     },
   };
 }

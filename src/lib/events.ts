@@ -20,7 +20,15 @@ export type CortexEventType =
   | "receipt.verified"
   | "duplicate.skipped"
   | "intervention.required"
-  | "execution.completed";
+  | "execution.completed"
+  | "automation.created"
+  | "automation.triggered"
+  | "automation.paused"
+  | "automation.completed"
+  | "dataset.detected"
+  | "dataset.quarantined"
+  | "report.generated"
+  | "workflow.chained";
 
 export interface CortexEvent {
   seq: number;
