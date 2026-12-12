@@ -7,7 +7,7 @@ process.env.INTENTOS_TEST_DATA_DIR ??= `.test-data/${randomUUID()}`;
 export function integrationConfig(live: boolean): PlaywrightTestConfig {
   return {
     testDir: "./tests/integration",
-    ...(live ? { testMatch: "**/live.spec.ts" } : { testIgnore: "**/live.spec.ts" }),
+    ...(live ? { testMatch: "**/live.spec.ts" } : { testIgnore: ["**/live.spec.ts", "**/live-universal.spec.ts"] }),
     workers: 1,
     timeout: live ? 420_000 : 45_000,
     use: { baseURL: origin, trace: "retain-on-failure" },
@@ -17,8 +17,9 @@ export function integrationConfig(live: boolean): PlaywrightTestConfig {
       timeout: 45_000,
       env: {
         DEMO_ORIGIN: origin,
+        INTENTOS_NEXUS_LAB: "true",
         INTENTOS_DATA_DIR: process.env.INTENTOS_TEST_DATA_DIR!,
-        ...(live ? {} : { NEBIUS_API_KEY: " " }),
+        ...(live || process.env.NEXUS_LIVE==="1" ? {} : { NEBIUS_API_KEY: " " }),
       },
     },
   };

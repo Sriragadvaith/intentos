@@ -4,9 +4,10 @@ import { chromium, type Page } from "playwright";
 import { z } from "zod";
 import { approvalHeader, authorizeSubmission } from "./approval";
 import { sameValues } from "./csv";
+import { emitEvent } from "./events";
 import { heal, HumanIntervention, matchingLocator } from "./healing";
 import { demoOrigin } from "./origin";
-import { portalPath } from "./portals";
+import { portalPath, portals } from "./portals";
 import { getExisting } from "./receipts";
 import type { Intervention, Recovery, RunView } from "./run-model";
 import { workflowSchema, type Workflow } from "./workflow";
@@ -36,7 +37,15 @@ export async function executeWorkflow(run: BrowserRun) {
   try {
     const context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
     let permit: string | undefined;
-    await context.routeWebSocket("**/*", (socket) => socket.close());
+    const wsOrigin = origin.replace(/^http/, "ws");
+    await context.routeWebSocket("**/*", (socket) => {
+      // Allow Next.js dev HMR on the authorized loopback origin; block all other WebSockets.
+      if (process.env.NODE_ENV !== "production" && socket.url().startsWith(`${wsOrigin}/_next/hmr`)) {
+        socket.connectToServer();
+      } else {
+        socket.close();
+      }
+    });
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -46,10 +55,11 @@ export async function executeWorkflow(run: BrowserRun) {
       const token = permit;
       const write = token !== undefined && url.href === submitUrl && request.method() === "POST";
       if (!read && !write) return route.abort("blockedbyclient");
-      if (write) permit = undefined;
+      if (read) return route.continue();
+      permit = undefined;
       try {
         const response = await route.fetch({
-          ...(write ? { headers: { ...request.headers(), [approvalHeader]: token } } : {}),
+          headers: { ...request.headers(), [approvalHeader]: token! },
           maxRedirects: 0,
           timeout: 10_000,
         });
@@ -66,10 +76,12 @@ export async function executeWorkflow(run: BrowserRun) {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(5_000);
+    emitEvent("execution.started", `Started isolated Playwright worker for ${workflow.title}.`, { jobId: run.view.id });
     for (; run.next < run.rows.length; run.next++) {
       const number = run.next + 1;
       const values = run.rows[run.next];
       const rowStarted = performance.now();
+      emitEvent("record.started", `Processing row ${number} of ${run.rows.length}.`, { jobId: run.view.id });
       const existing = await getExisting(portal, values);
       if (existing && !sameValues(existing.values, values)) {
         run.view.failed++;
@@ -77,10 +89,16 @@ export async function executeWorkflow(run: BrowserRun) {
       } else if (existing) {
         run.view.skipped++;
         run.log("info", `Row ${number} skipped. Verified existing receipt ${existing.id}.`);
+        emitEvent("duplicate.skipped", `Row ${number} skipped duplicate (${existing.id}).`, { jobId: run.view.id });
       } else {
         const receipt = await executeRow(page, run, workflow, number, values, origin, submitUrl, (value) => { permit = value; });
-        if (receipt.duplicate) run.view.skipped++;
-        else run.view.verified++;
+        if (receipt.duplicate) {
+          run.view.skipped++;
+          emitEvent("duplicate.skipped", `Row ${number} verified existing receipt ${receipt.id}.`, { jobId: run.view.id });
+        } else {
+          run.view.verified++;
+          emitEvent("receipt.verified", `Row ${number} verified receipt ${receipt.id}.`, { jobId: run.view.id });
+        }
         const outcome = receipt.duplicate ? "verified duplicate" : "verified submission";
         run.log("info", `Row ${number} ${outcome}. Receipt ${receipt.id} · ${Math.round(performance.now() - rowStarted)} ms.`);
       }
@@ -103,7 +121,9 @@ async function executeRow(
   submitUrl: string,
   arm: (value?: string) => void,
 ) {
-  const form = page.locator(`form[data-intentos-form="${workflow.portal}"][data-ready=true]`);
+  const form = portals[workflow.portal].generalized
+    ? page.locator(`form[aria-label="${portals[workflow.portal].title}"][data-ready=true]`)
+    : page.locator(`form[data-intentos-form="${workflow.portal}"][data-ready=true]`);
   let receipt: z.infer<typeof receiptResponse> | undefined;
   for (const [index, step] of workflow.steps.entries()) {
     const stepNumber = index + 1;
@@ -114,6 +134,7 @@ async function executeRow(
           const response = await page.goto(destination, { waitUntil: "domcontentloaded", timeout: 12_000 });
           if (!response?.ok() || page.url() !== destination) throw new Error("Unapproved navigation");
           await form.waitFor({ state: "visible" });
+          emitEvent("operation.completed", `Row ${row}, step ${stepNumber}: navigated to ${step.path}.`, { jobId: run.view.id });
           break;
         }
         case "verify": {
@@ -127,15 +148,17 @@ async function executeRow(
             await page.screenshot({ path: resolve(/* turbopackIgnore: true */ evidenceDir, filename), fullPage: true })
               .catch(() => run.log("warn", "Could not save the final receipt screenshot."));
           }
+          emitEvent("operation.completed", `Row ${row}, step ${stepNumber}: verified receipt ${receipt.id}.`, { jobId: run.view.id });
           break;
         }
         case "type":
         case "select":
+        case "check":
         case "click": {
           const target = step.target;
           const manual = run.override?.step === stepNumber ? run.override.id : undefined;
           const known = manual ?? run.repaired.get(target.field) ?? target.id;
-          let locator = await matchingLocator(form, target, known);
+          let locator = await matchingLocator(form, target, known, workflow.portal);
           if (manual) {
             run.override = undefined;
             if (locator) {
@@ -145,17 +168,44 @@ async function executeRow(
           }
           if (!locator) {
             run.repaired.delete(target.field);
-            locator = known === target.id ? undefined : await matchingLocator(form, target, target.id);
+            locator = known === target.id ? undefined : await matchingLocator(form, target, target.id, workflow.portal);
           }
           if (!locator) {
             run.log("warn", `Row ${row}, step ${stepNumber}. Selector #${known} did not match the expected control.`);
-            const replacement = await heal({ form, target, row, step: stepNumber, previous: run.view.recoveries, onAttempt: run.recordRecovery });
+            emitEvent("selector.failed", `Row ${row}, step ${stepNumber}: #${known} did not match ${target.name}.`, { jobId: run.view.id, severity: "warn" });
+            const replacement = await heal({
+              form,
+              target,
+              row,
+              step: stepNumber,
+              portal: workflow.portal,
+              workflowId: workflow.id,
+              previous: run.view.recoveries,
+              onAttempt: (event) => {
+                run.recordRecovery(event);
+                emitEvent(
+                  event.result === "repaired" ? "recovery.validated" : "recovery.failed",
+                  `Row ${row}, step ${stepNumber}: ${event.detail}`,
+                  { jobId: run.view.id, severity: event.result === "repaired" ? "info" : "warn" },
+                );
+              },
+            });
             run.repaired.set(target.field, replacement.id);
             locator = replacement.locator;
           }
           if (step.action === "type") await locator.fill(values[target.field]);
           if (step.action === "select") await locator.selectOption({ value: values[target.field] });
+          if (step.action === "check") {
+            if (values[target.field] === "true") await locator.check();
+            else await locator.uncheck();
+          }
           if (step.action === "click") {
+            // Verify whether submission already persisted before authorizing a retry.
+            const alreadySaved = await getExisting(workflow.portal, values);
+            if (alreadySaved && sameValues(alreadySaved.values, values)) {
+              receipt = { id: alreadySaved.id, duplicate: true };
+              break;
+            }
             const approval = authorizeSubmission(workflow.portal, values);
             arm(approval.token);
             try {
@@ -170,6 +220,7 @@ async function executeRow(
               approval.close();
             }
           }
+          emitEvent("operation.completed", `Row ${row}, step ${stepNumber}: ${step.action} ${target.name}.`, { jobId: run.view.id });
           break;
         }
       }

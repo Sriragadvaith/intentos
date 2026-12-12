@@ -1,0 +1,11 @@
+batch_number,medicine_name,expiry_date,stock_quantity,supplier
+LOT-301,Sterile Saline 500ml,2027-06-30,120,MedSupply Corp
+LOT-302,Electrolyte Oral Solution,2027-09-15,240,BioLogistics
+LOT-303,Antiseptic Prep Pads,2028-01-20,500,Apex Pharma Distribution
+LOT-304,Distilled Water Ampoules,2027-11-10,180,MedSupply Corp
+LOT-305,Gauze Dressing Packs,2028-04-05,310,BioLogistics
+LOT-306,Alcohol Swab Boxes,2028-02-14,450,Apex Pharma Distribution
+LOT-307,Sterile Syringe Barrels,2027-12-01,275,MedSupply Corp
+LOT-308,Cold Chain Gel Packs,2028-07-22,160,BioLogistics
+LOT-309,Surgical Tape Rolls,2028-03-18,390,Apex Pharma Distribution
+LOT-310,Irrigation Solution 1L,2027-10-08,145,MedSupply Corp

@@ -67,7 +67,7 @@ async function executeBatch(
 }
 
 async function captureRecovery(page: Page, portal: PortalId) {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const details = page.locator("details").filter({ hasText: "did not match the expected control" }).first();
   await expect(details).toBeVisible();
   await screenshot(page, `${portal}-recovery-dashboard.png`);
@@ -112,7 +112,7 @@ for (const portal of ["students", "inventory"] satisfies PortalId[]) {
 
       const file = `public/samples/${portal}.csv`;
       const csv = await readFile(file, "utf8");
-      await page.goto("/");
+      await page.goto("/dashboard");
       if (portal === "students") {
         await page.getByRole("button", { name: "Check Nebius connection" }).click();
         await expect(page.getByRole("status").filter({ hasText: "Token Factory returned a validated completion" })).toBeVisible({ timeout: 35_000 });

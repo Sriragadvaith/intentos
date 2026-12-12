@@ -2,8 +2,11 @@
   "name": "intentos",
   "version": "1.0.0",
   "description": "Demonstration-based browser automation for local demo portals",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
+    "datasets:prepare": "tsx scripts/prepare-csv-batches.ts",
     "test": "tsx --test tests/unit/*.test.ts",
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
@@ -13,7 +16,8 @@
     "demo:prepare": "tsx scripts/prepare-demo.ts",
     "check:nebius": "node --env-file-if-exists=.env.local --import tsx scripts/check-nebius.ts",
     "check:models": "node --env-file-if-exists=.env.local --import tsx scripts/check-models.ts",
-    "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts"
+    "test:live": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.live.config.ts",
+    "test:universal": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test --config=playwright.universal.config.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
@@ -21,6 +25,8 @@
     "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.26",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -29,6 +35,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

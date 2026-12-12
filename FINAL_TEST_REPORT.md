@@ -1,5 +1,43 @@
 # IntentOS final test report
 
+## Nexus Infinity release gates — 12 December 2026
+
+| Check | Fresh result |
+| --- | --- |
+| TypeScript | Passed |
+| Unit tests | 31 passed, 0 failed |
+| Next.js production build | Passed |
+| Chromium integration | 21 passed, 0 failed, 2.7 minutes |
+| Nebius authentication | Validated `reflection/beam` completion |
+| Model compatibility | Catalog 640 ms; native JSON schema 436 ms; Zod JSON 447 ms |
+| Seven-industry live suite | 7 passed, 0 failed, 3.2 minutes |
+
+The seven live tests generated workflows with Nebius and asserted ten original-layout receipts, ten changed-layout receipts, ten replay skips, zero failed rows and the expected number of repaired controls for each industry. Totals: **140 verified receipts, 41 repaired controls, 70 duplicate rows skipped**. The seven industries were Education, Warehouse & Retail, Enterprise Operations, E-commerce, Pharmacy Administration, Logistics and Human Resources. The suite was run against an isolated local test server and storage. No new `INTENTOS_EVIDENCE_DIR` was supplied during this release pass, so earlier private screenshots are the available visual evidence.
+
+The Google Forms trial is separate from these seven industry totals. One approved synthetic response reached the Google confirmation page and the form owner confirmed all five field values and a one-response count increase. A later draft recording exported navigation, four text fields and one custom radio without submitting. Google-specific workflow generation, submit capture, Playwright batch execution and five/100-row processing remain open. The current Nexus runner blocks Google execution. The release PR is for review only: the local Playwright/SQLite runtime is not compatible with the Vercel-connected production backend.
+
+---
+
+## Project Cortex (`cortex-backend`) verification — 11 December 2026
+
+On 11 December 2026 the `cortex-backend` branch passed `tsc --noEmit`, `next build`, **25 unit tests**, **13 Playwright integration tests**, Nebius `check:nebius` and `check:models` checks, and **2 live Nebius workflows** (with 2 conditional recovery probes skipped after primary recovery succeeded).
+
+| Gate | Result |
+| --- | --- |
+| `npm.cmd run typecheck` | Passed |
+| `npm.cmd run build` | Passed (18 static/SSG + 3 dynamic API/portal routes) |
+| `npm.cmd test` | **25 passed, 0 failed** (`1,863 ms`) |
+| `npm.cmd run check:nebius` | Passed (`reflection/beam`) |
+| `npm.cmd run check:models` | Passed (catalog `665 ms`, native JSON schema `533 ms`, Zod `695 ms`) |
+| `npm.cmd run test:integration` | **13 passed, 0 failed** (`53.2s`–`1.0m`), covering `.xlsx`/`.csv`/`.json`, `/demo/facilities` generalized recovery & memory reuse, NL planner, SSE, MV3 extension, and 320px/390px/1280px UI |
+| `npm.cmd run test:live` | **2 passed, 2 skipped** (`53.1s`); 40 verified batch receipts (`9,105 ms` student changed / `5,904 ms` model, `11,206 ms` inventory changed / `7,292 ms` model) + 20 duplicate skips |
+
+---
+
+## Cinematic frontend branch verification (historical baseline)
+
+On 11 December 2026 the `cinematic-frontend` branch passed the production build, TypeScript, 17 unit tests, 10 integration tests and two live Nebius workflows. Two conditional recovery probes skipped after the primary runs verified recovery. The student and inventory changed-layout batches took 12,130 ms and 13,146 ms for ten records each. Generation took 1,385 ms and 1,548 ms. Both original batches completed ten verified receipts, both changed batches completed ten verified receipts, and each replay skipped ten duplicate rows. All 11 changed controls were repaired. These measurements are stored under `.test-data/cinematic-live` and differ from the earlier baseline below. The UI suite also captured the Website and new routes under `.test-data/cinematic-*.png`.
+
 11 December 2026 · Windows · Node.js 24.22.1 · Next.js 16.5.1 · Playwright Chromium
 
 **The reviewed production build passed local and live verification.** The two live workflows generated 40 distinct verified batch receipts. The two recordings each produced a separate demonstration receipt. Both changed-layout replays skipped all ten rows and produced zero additional receipts.
