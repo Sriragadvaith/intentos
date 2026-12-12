@@ -136,7 +136,9 @@ const field = z.strictObject({
     "textarea",
     "select",
     "checkbox",
+    "radio",
   ]),
+  option: label.optional(),
 });
 const action = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("navigate"), path }),
@@ -183,7 +185,7 @@ export function validatePlan(p: Plan, site: Site) {
     if (a.action === "navigate")
       requireSafe(!seen.size, "Navigate before entering form fields.");
     if (a.action === "field") {
-      requireSafe(!!a.target.name, "Only named form fields can be replayed.");
+      requireSafe(site.origin===googleFormsOrigin || !!a.target.name, "Only named form fields can be replayed.");
       requireSafe(
         !seen.has(a.target.label),
         "Use unique accessible field names.",

@@ -17,8 +17,9 @@
     parent
       ?.querySelectorAll("input,textarea,select")
       .forEach((control) => control.remove());
+    const labelled = (e.getAttribute("aria-labelledby") || "").split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim()).filter(Boolean).join(" ");
     const label = (
-      e.getAttribute("aria-label") ||
+      e.getAttribute("aria-label") || labelled ||
       parent?.textContent ||
       (e.tagName === "BUTTON" ? e.innerText : "") ||
       ""
@@ -41,7 +42,7 @@
       const e = event.target;
       if (
         !event.isTrusted ||
-        !e.name ||
+        (!e.name && location.origin !== "https://docs.google.com") ||
         !e.matches("input,textarea,select") ||
         e.closest("[hidden],[inert]")
       )
@@ -93,4 +94,21 @@
     },
     true,
   );
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || location.origin !== "https://docs.google.com") return;
+    const control = event.target.closest('[role="radio"], [role="button"]');
+    if (!control) return;
+    if (control.getAttribute("role") === "radio") {
+      const group = control.closest('[role="radiogroup"]');
+      const question = group?.getAttribute("aria-label") || (group?.getAttribute("aria-labelledby") || "").split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim()).filter(Boolean)[0];
+      const option = control.getAttribute("aria-label");
+      if (safe(question) && safe(option)) send({action:"field", target:{kind:"radio",label:question,option}});
+    }
+  }, true);
+  document.addEventListener("pointerdown", event => {
+    if (!event.isTrusted || location.origin !== "https://docs.google.com") return;
+    const control = event.target.closest('[role="button"]');
+    if (control?.getAttribute("aria-label") === "Submit")
+      send({action:"submit",path:location.pathname,label:"Submit"});
+  }, true);
 })();
