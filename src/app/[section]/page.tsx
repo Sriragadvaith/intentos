@@ -1,3 +1,4 @@
+import { Websites } from "../websites";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Dashboard } from "../dashboard";
@@ -8,6 +9,7 @@ import { FeatureExplorer } from "@/components/omega/feature-explorer";
 import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
 
 const sections: Record<string, { number: string; title: string; lead: string; tone: string }> = {
+  websites: { number: "16", title: "My Websites", lead: "Register approved pages, teach a form and review each browser run.", tone: "network" },
   "command-prompt": { number: "00", title: "Command Prompt", lead: "Plan an inspectable local workflow from a natural language instruction.", tone: "signal" },
   dashboard: { number: "01", title: "Command Center", lead: "One place to observe, prepare, approve and verify local automation.", tone: "core" },
   recorder: { number: "02", title: "Observation Lab", lead: "Import a real Chrome extension demonstration. Inspect the recorded actions and keep private values out of the workflow.", tone: "signal" },
@@ -46,6 +48,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       {section === "self-healing" && <FeatureExplorer initial="healing" live />}
       {section === "docs" && <FeatureExplorer initial="docs" />}
       {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system","command-prompt"].includes(section) && <Dashboard section={section} />}
+      {(section==="websites"||section==="command-prompt") && <Websites prompt={section==="command-prompt"} />}
       <SectionExtras section={section} />
     </div>
     <footer className="operation-footer"><Link href="/">← Website</Link><Link href="/dashboard">Command Center ↗</Link></footer>

@@ -13,6 +13,7 @@ const links = [
   { href: "/execution", label: "Execution" },
   { href: "/self-healing", label: "Self-Healing" },
   { href: "/demos", label: "Demo Portals" },
+  { href: "/websites", label: "My Websites" },
   { href: "/docs", label: "Docs" },
 ];
 

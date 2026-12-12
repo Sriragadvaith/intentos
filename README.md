@@ -4,6 +4,8 @@
 
 Advaith leads engineering, Kishan leads research and innovation, and Basheer leads documentation and presentation.
 
+See [Project Nexus](PROJECT_NEXUS.md) for My Websites, the permissioned recorder and the controlled website tests. Public execution is disabled by default. [Omega III](PROJECT_OMEGA_PHASE_III_REPORT.md) describes the optional cinematic explanations.
+
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
 IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, a centralized agentic orchestrator with natural language planning, real-time SSE events, permissioned website profiles, smart scheduling, and a third standard-HTML generalized portal (`/demo/facilities`).

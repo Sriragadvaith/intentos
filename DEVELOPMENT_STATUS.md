@@ -1,5 +1,11 @@
 # IntentOS development status
 
+## Nexus release candidate
+
+The latest local implementation combines Monolith, Cortex Universal, Omega I–III and the [Nexus website runner](PROJECT_NEXUS.md). The runner supports approved multi-page navigation, one named standard form per row, constrained Nebius mapping, exact-label recovery and optional status extraction. Public-site execution remains disabled by default. No third-party production website was used. The independent HTTP fixture exercised real recording, one-use approval, data mapping, changed field IDs, rejected ambiguity, duplicate replay, uncertain outcomes and scoped revocation. A second fixture confirmed a cookie remained in the ephemeral sign-in browser and an unapproved path never reached the server.
+
+TypeScript, the production build and all 30 unit tests passed. All 20 local Playwright checks passed in 3.1 minutes. The two Nexus tests passed in 21.9 seconds with live Nebius mapping from Command Prompt using an XLSX workbook and a separate synthetic sign-in isolation check. Public HTTPS permissions and third-party sign-in providers were not tested. Seven live Cortex tests passed in 3.4 minutes with 140 verified submissions, 41 repairs, 70 duplicate skips and zero failed rows. Evidence is kept locally in `.test-data/nexus-universal`. A Vercel deployment of the local automation runtime is unsupported. The owner still needs to confirm historical credential revocation.
+
 ## Omega Phase III · 12 December 2026
 
 Optional Three.js scenes now cover Recorder, Workflows, datasets and the seven industry portals. TypeScript and production build passed. Unit tests passed 28/28 and the final Chromium integration suite passed 18/18 in 2.9 minutes. Firefox and WebKit passed reduced-motion checks on all four routes. Standalone Oxlint reported existing warnings outside the new files. The live Nebius suite passed 7/7 in 4.0 minutes before the final presentation refinements. It verified 140 submissions, skipped 70 duplicate rows and had zero failed rows. Of 41 repairs, 11 used Nebius and 30 used deterministic semantic resolution. Reference videos were unavailable. See [Phase III report](PROJECT_OMEGA_PHASE_III_REPORT.md) for timings, evidence and remaining visual limitations.

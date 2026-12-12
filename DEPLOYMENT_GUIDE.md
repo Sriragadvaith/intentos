@@ -1,6 +1,8 @@
 # Running IntentOS locally
 
-IntentOS runs on a trusted operator’s Windows computer. Use one production Next.js process per data directory. The process launches Chromium, holds approvals in memory and writes JSON on disk. A serverless function, static export, shared public site or replicated service cannot provide those guarantees.
+IntentOS runs on a trusted operator’s Windows computer. Use one production Next.js process per data directory. The process launches Chromium, holds approvals in memory and writes SQLite state and local backup files on disk. A serverless function, static export, shared public site or replicated service cannot provide those guarantees.
+
+The Vercel-connected production branch needs a separate deployment review. Keep browser execution, SQLite, manual login and process-local approval state on a trusted local machine. The Next.js build alone does not establish serverless compatibility. See [Nexus configuration](PROJECT_NEXUS.md) for the new website permissions.
 
 ## Installation
 

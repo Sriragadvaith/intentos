@@ -364,3 +364,14 @@ html[data-appearance="light"] .operation-heading,html[data-appearance="light"] .
 .omega-explanation .omega-step-inspector button:hover{background:#193642}
 .omega-explanation .omega-step-inspector button:focus-visible{outline-offset:-2px}
 .omega-journey a:hover,.omega-industry-description a:hover{text-decoration:underline}
+
+.nexus{padding:clamp(16px,4vw,44px);background:radial-gradient(ellipse at top left,#152d33,#0b1016 60%);border:1px solid #344148;border-radius:22px;color:#eef5f7;margin-block:24px;overflow-wrap:anywhere}
+.nexus fieldset,.nexus *{min-width:0;max-width:100%}
+.nexus summary,.nexus h3{font-size:1.35rem;cursor:pointer;margin-block:20px;color:#e9f7f8}
+.nexus label,.nexus p{display:block;color:#bacdd3;margin-block:16px;font-size:14px;line-height:1.65}
+.nexus :is(input:not([type=checkbox]),textarea,select,pre){display:block;color:#edfbff;background:#090f14;border:1px solid #354753;border-radius:9px;padding:12px;width:100%;margin-top:6px}
+.nexus pre{white-space:pre-wrap;max-height:380px;overflow:auto;font:13px/1.6 monospace}
+.nexus button{background:#20373c;border:1px solid #53838a;padding:12px;color:#d3f9ff;border-radius:10px;margin:4px 8px 4px 0}
+.nexus button:hover,.nexus a{color:#ccff45}
+.nexus button:disabled{opacity:.5}
+.nexus :focus-visible{outline:2px solid #bdf344}
