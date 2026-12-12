@@ -1,5 +1,7 @@
 # IntentOS security verification
 
+The `cinematic-frontend` branch preserves the server API, typed workflow validation, strict loopback origin checks, one-use approval, receipt verification and security headers. Frontend route tests and both live automation workflows passed after the redesign. The Website sends no credential to the frontend. The historical credential action below remains open.
+
 11 December 2026 · Local demonstration scope
 
 ## Open incident — historical credential
@@ -9,6 +11,9 @@
 Both reachable commits, `13e6ec4` and `e8017e6`, contain the historical credential in `.env.example`. The staged and working examples contain a placeholder. A clean example does not remove earlier copies. The active local key differs from the exposed value. Authentication succeeded after correcting a malformed local assignment. Neither a working replacement nor a prior HTTP 401 proves revocation. The old key was never used for a request during this review. No history was rewritten or pushed. See [GitHub’s guidance on exposed secrets](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
 
 ## Verification scope
+
+- Added Project Cortex controls documented in [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md): SSRF/private-IP/DNS-rebinding guards in `src/lib/profiles.ts` (external websites disabled by default), `.xls`/`.xlsm`/formula/macro/external-link blocking in `src/lib/datasets.ts`, per-minute AI provider call budgets in `src/lib/nebius.ts`, and `optional_host_permissions` in `extension/manifest.json`.
+- Verified `.env.local` remains Git-ignored (`.gitignore:3:.env*`) and confirmed zero live API credentials exist in any Git-tracked file (`git ls-files` scan returned only the synthetic test fixture in `tests/unit/security.test.ts`).
 
 - Compared both credentials in memory against all files in both locally reachable commits, the index and working files. Also checked common key, token and private-key patterns. The only historical credential match was `.env.example`. Test fixtures and placeholder text triggered pattern checks but contained no matching credential. Pattern scans cannot rule out arbitrary encoded secrets, private forks or copies outside this checkout.
 - Git ignores `.env.local`, `.data/`, `.test-data/`, Playwright results and reports. Test and presentation evidence belongs in those private directories. Git ignore rules do not prevent filesystem access or cloud synchronization.

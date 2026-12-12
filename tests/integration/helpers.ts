@@ -14,7 +14,7 @@ export async function runState(request: APIRequestContext, id: string, status: R
     if (!response.ok()) return false;
     const { runs } = await response.json() as { runs: RunView[] };
     run = runs.find((entry) => entry.id === id);
-    return Boolean(run && run.status !== "running" && run.status !== "prepared");
+    return Boolean(run && run.status !== "running" && run.status !== "prepared" && run.status !== "queued");
   }, { timeout }).toBe(true);
   expect(run!.status, run!.logs.at(-1)?.message).toBe(status);
   return run!;

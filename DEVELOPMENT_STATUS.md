@@ -1,22 +1,33 @@
 # IntentOS development status
 
-11 December 2026 · Advaith, technical lead · Kishan, research and innovation · Basheer, documentation and presentation
+## Nexus release candidate
 
-## Verified build
+The latest local implementation combines Monolith, Cortex Universal, Omega I–III and the [Nexus website runner](PROJECT_NEXUS.md). The runner supports approved multi-page navigation, one named standard form per row, constrained Nebius mapping, exact-label recovery and optional status extraction. Public-site execution remains disabled by default. No third-party production website was used. The independent HTTP fixture exercised real recording, one-use approval, data mapping, changed field IDs, rejected ambiguity, duplicate replay, uncertain outcomes and scoped revocation. A second fixture confirmed a cookie remained in the ephemeral sign-in browser and an unapproved path never reached the server.
 
-The existing dashboard, two local portals, Chrome MV3 extension and Playwright engine passed production-build verification. TypeScript and the build passed, followed by 17 unit tests, 8 local browser tests and 2 live Nebius workflows. Two redundant recovery probes skipped after the main runs verified recovery.
+TypeScript, the production build and all 30 unit tests passed. All 20 local Playwright checks passed in 3.1 minutes. The two Nexus tests passed in 21.9 seconds with live Nebius mapping from Command Prompt using an XLSX workbook and a separate synthetic sign-in isolation check. Public HTTPS permissions and third-party sign-in providers were not tested. Seven live Cortex tests passed in 3.4 minutes with 140 verified submissions, 41 repairs, 70 duplicate skips and zero failed rows. Evidence is kept locally in `.test-data/nexus-universal`. A Vercel deployment of the local automation runtime is unsupported. The owner still needs to confirm historical credential revocation.
 
-- `reflection/beam` passed authentication, catalog, native JSON schema and Zod checks. A stray prefix caused the initial 401. The corrected credential was verified and saved in ignored `.env.local`.
-- The live suite verified 10 original and 10 changed-layout receipts per portal, 40 distinct automated receipts overall. Both demonstrations were separate. All 11 changed controls were repaired and validated. Replaying the last two batches skipped 20 duplicates and created no new receipts.
-- The production fallback reused both validated workflows with the provider disabled. It began with an empty store and verified 20 separate records. This fallback demonstrates local replay and approval. New generation and automatic recovery require Token Factory.
-- Dashboard, portal and recorder coverage includes narrow viewports, secret filtering, paused input, loading and error handling, approval, duplicate refusal, receipt logs and manual resume. The existing visual design and local origin restrictions remain in place.
+## Omega Phase III · 12 December 2026
 
-See [final results and timings](FINAL_TEST_REPORT.md), [security review](SECURITY_REPORT.md), [jury script](DEMO_GUIDE.md) and [runtime instructions](DEPLOYMENT_GUIDE.md). Current private evidence is under `.test-data/final-review-1797001189560/final`. Earlier measurement sets remain separate.
+Optional Three.js scenes now cover Recorder, Workflows, datasets and the seven industry portals. TypeScript and production build passed. Unit tests passed 28/28 and the final Chromium integration suite passed 18/18 in 2.9 minutes. Firefox and WebKit passed reduced-motion checks on all four routes. Standalone Oxlint reported existing warnings outside the new files. The live Nebius suite passed 7/7 in 4.0 minutes before the final presentation refinements. It verified 140 submissions, skipped 70 duplicate rows and had zero failed rows. Of 41 repairs, 11 used Nebius and 30 used deterministic semantic resolution. Reference videos were unavailable. See [Phase III report](PROJECT_OMEGA_PHASE_III_REPORT.md) for timings, evidence and remaining visual limitations.
 
-## Changes and remaining work
+## Omega Phase II feature explanations
 
-The recorder now tracks trusted edits, and generation uses canonical portal metadata. Stronger credential and prompt checks, generic validation errors, safe import handling and mapping export safeguards are covered by tests. The first new error test matched the route announcer as well as the application alert. The corrected test and both browser suites passed.
+The `omega-phase-2` branch adds a reusable feature explorer to Command Prompt, Execution, Self-Healing and Docs. It presents an original modeled console surface with curved glass styling, scan lines, staged pathways and interactive playback. The command recognition example is labeled illustrative because inventory analysis is not a supported operation, while the existing natural language planner remains available. Execution and healing views show actual run counts from the local API when a run exists. Existing operational controls remain below the explanations. TypeScript, production build and 28 unit tests passed. The focused Playwright explorer interaction test passed. The final 16-test integration suite and seven-industry live Nebius suite passed. Live evidence confirms 140 receipts, 41 repaired controls and 70 duplicate skips. Neither referenced video was available among the attached files, so visual comparison against footage remains unverified.
 
-**Outstanding security action** — the owner must confirm revocation of the old credential exposed in both reachable commits and review provider usage. The staged example is a placeholder. No Git history was rewritten or pushed.
+Technical lead: Advaith · Branch: `cortex-backend` (from `cinematic-frontend`)
 
-This is a single-process loopback tool for synthetic data. There is no multi-user access control, encrypted storage or persistent approval queue. Keep evidence private and prepare the fallback on the presentation computer before the event. Provider latency and model decisions can vary. The timed jury script still needs a human dress rehearsal.
+## Project Cortex Universal & Project Omega verification
+
+IntentOS operates as a generalized 7-industry agentic browser automation engine (`ecommerce`, `pharmacy`, `logistics`, `hr`, `students`, `inventory`, `facilities`) with a Three.js / WebGL 2.0 / GLSL **Project Omega** 3D interface (`src/components/omega/`).
+
+### Verified quality gates (latest run after all edits)
+
+- **`npm.cmd run typecheck` (`tsc --noEmit`)**: Passed (`0` errors).
+- **`npm.cmd run build` (`next build`)**: Passed (Next.js 16.5.1 Turbopack).
+- **`npm.cmd test`**: **28 passed, 0 failed** (`tests/unit/*.test.ts`).
+- **`npm.cmd run check:nebius` & `npm.cmd run check:models`**: Passed (`reflection/beam` model catalog `634 ms`, native JSON schema `532 ms`, Zod JSON validation `485 ms`).
+- **`npm.cmd run test:integration`**: **14 passed, 0 failed** (covering Project Omega UI, `1440px`/`1280px`/`768px`/`390px`/`320px` responsiveness, all 7 industry portal cards & 14 CSV/XLSX sample downloads, Chrome MV3 extension recording, direct `.xlsx` ingestion, generalized `/demo/facilities`, NL planner, SSE, and security headers).
+- **`npm.cmd run test:universal`**: **7 passed, 0 failed** across all 7 portals in isolated `.test-data/universal-db` (`140` verified submissions, `41` self-healed controls, `70` duplicate submissions prevented).
+- **`npm.cmd run test:live`**: **2 passed, 2 skipped**; standalone recovery probes (`npx.cmd playwright test --config=playwright.live.config.ts -g "independent live"` in fresh DB): **2 passed, 0 failed** (`10.7 s` students, `10.2 s` inventory).
+
+See [UNIVERSAL_ENGINE_REPORT.md](UNIVERSAL_ENGINE_REPORT.md), [PROJECT_OMEGA_REPORT.md](PROJECT_OMEGA_REPORT.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md), and [SECURITY_REPORT.md](SECURITY_REPORT.md).

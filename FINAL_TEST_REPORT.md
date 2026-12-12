@@ -1,5 +1,25 @@
 # IntentOS final test report
 
+## Project Cortex (`cortex-backend`) verification — 11 December 2026
+
+On 11 December 2026 the `cortex-backend` branch passed `tsc --noEmit`, `next build`, **25 unit tests**, **13 Playwright integration tests**, Nebius `check:nebius` and `check:models` checks, and **2 live Nebius workflows** (with 2 conditional recovery probes skipped after primary recovery succeeded).
+
+| Gate | Result |
+| --- | --- |
+| `npm.cmd run typecheck` | Passed |
+| `npm.cmd run build` | Passed (18 static/SSG + 3 dynamic API/portal routes) |
+| `npm.cmd test` | **25 passed, 0 failed** (`1,863 ms`) |
+| `npm.cmd run check:nebius` | Passed (`reflection/beam`) |
+| `npm.cmd run check:models` | Passed (catalog `665 ms`, native JSON schema `533 ms`, Zod `695 ms`) |
+| `npm.cmd run test:integration` | **13 passed, 0 failed** (`53.2s`–`1.0m`), covering `.xlsx`/`.csv`/`.json`, `/demo/facilities` generalized recovery & memory reuse, NL planner, SSE, MV3 extension, and 320px/390px/1280px UI |
+| `npm.cmd run test:live` | **2 passed, 2 skipped** (`53.1s`); 40 verified batch receipts (`9,105 ms` student changed / `5,904 ms` model, `11,206 ms` inventory changed / `7,292 ms` model) + 20 duplicate skips |
+
+---
+
+## Cinematic frontend branch verification (historical baseline)
+
+On 11 December 2026 the `cinematic-frontend` branch passed the production build, TypeScript, 17 unit tests, 10 integration tests and two live Nebius workflows. Two conditional recovery probes skipped after the primary runs verified recovery. The student and inventory changed-layout batches took 12,130 ms and 13,146 ms for ten records each. Generation took 1,385 ms and 1,548 ms. Both original batches completed ten verified receipts, both changed batches completed ten verified receipts, and each replay skipped ten duplicate rows. All 11 changed controls were repaired. These measurements are stored under `.test-data/cinematic-live` and differ from the earlier baseline below. The UI suite also captured the Website and new routes under `.test-data/cinematic-*.png`.
+
 11 December 2026 · Windows · Node.js 24.22.1 · Next.js 16.5.1 · Playwright Chromium
 
 **The reviewed production build passed local and live verification.** The two live workflows generated 40 distinct verified batch receipts. The two recordings each produced a separate demonstration receipt. Both changed-layout replays skipped all ten rows and produced zero additional receipts.

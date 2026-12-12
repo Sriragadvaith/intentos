@@ -38,7 +38,7 @@ async function command(command) {
 
 for (const id of ["start", "pause", "resume", "stop", "reset"]) controls[id].onclick = () => command(id);
 controls.export.onclick = () => {
-  const blob = new Blob([JSON.stringify({ version: 1, actions: state.actions }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(state.scope ? { version: 2, origin: state.origin, actions: state.actions } : { version: 1, actions: state.actions }, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -52,3 +52,24 @@ chrome.storage.onChanged.addListener((changes, area) => {
   render();
 });
 command("status");
+
+
+document.getElementById("grant").onclick=async()=>{
+ try{
+ error.textContent="";
+ const scope=document.getElementById("urls").value.trim().split(/\s+/);
+ const {origin}=new URL(scope[0]);
+ if(!scope.every(url=>new URL(url).origin===origin))throw Error("Use one website at a time.");
+ if(origin!=="http://127.0.0.1:3197" && (!origin.startsWith("https://")||!await chrome.permissions.request({origins:[origin+"/*"]})))throw Error("Website access declined.");
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+ const result=await chrome.runtime.sendMessage({kind:"control",command:"website",scope,tabId:tab.id,url:tab.url});
+ if(result.error)throw Error(result.error);
+ state=result.state;render();
+ }catch{error.textContent="Select exact authorized URLs on the active website and grant access."}
+};
+document.getElementById("revoke").onclick=async()=>{
+ const origins=(await chrome.permissions.getAll()).origins.filter(o=>o.startsWith("https://"));
+ if(origins.length)await chrome.permissions.remove({origins});
+ if(state?.scope)await command("reset");
+ document.getElementById("urls").value="";
+};

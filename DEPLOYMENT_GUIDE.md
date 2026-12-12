@@ -1,6 +1,8 @@
 # Running IntentOS locally
 
-IntentOS runs on a trusted operator’s Windows computer. Use one production Next.js process per data directory. The process launches Chromium, holds approvals in memory and writes JSON on disk. A serverless function, static export, shared public site or replicated service cannot provide those guarantees.
+IntentOS runs on a trusted operator’s Windows computer. Use one production Next.js process per data directory. The process launches Chromium, holds approvals in memory and writes SQLite state and local backup files on disk. A serverless function, static export, shared public site or replicated service cannot provide those guarantees.
+
+The Vercel-connected production branch needs a separate deployment review. Keep browser execution, SQLite, manual login and process-local approval state on a trusted local machine. The Next.js build alone does not establish serverless compatibility. See [Nexus configuration](PROJECT_NEXUS.md) for the new website permissions.
 
 ## Installation
 
@@ -48,7 +50,7 @@ $env:INTENTOS_DATA_DIR = Join-Path $PWD '.data'
 npm.cmd run start -- --port 3000
 ```
 
-Open [the dashboard](http://127.0.0.1:3000) at that exact host. Use **Check Nebius connection** to verify a real completion. Load the `extension` directory unpacked at `chrome://extensions` in developer mode. Reload the extension after changes, then refresh its demo tabs.
+Open [the Website](http://127.0.0.1:3000) or [the Command Center](http://127.0.0.1:3000/dashboard) at that exact host. Use **Check Nebius connection** to verify a real completion. Load the `extension` directory unpacked at `chrome://extensions` in developer mode. Reload the extension after changes, then refresh its demo tabs.
 
 ## Operation and limits
 
@@ -56,7 +58,8 @@ Open [the dashboard](http://127.0.0.1:3000) at that exact host. Use **Check Nebi
 - The runner accepts one active batch per process. Review every field and row before approval. CSV limits are 250,000 characters, 32 columns and 250 data rows. The recorder stops at 250 actions.
 - Pending previews expire after 10 minutes. Paused runs can resume for up to an hour while that process remains alive. Submission permits last 20 seconds and are single use. Stop with Ctrl+C after a run finishes. After interruption review existing receipts and prepare a fresh preview.
 - Receipts deduplicate normalized student email or SKU. A different payload for an existing identity conflicts. Restoring a layout does not clear receipts. Use a new directory or new identities for another demonstration.
-- The local store keeps plaintext recordings, workflows, variants, receipts and up to 100 run summaries. Restrict filesystem access. Keep downloads, traces and screenshots private, including in synced folders. Back up the directory only while stopped. Never share a writable data directory between processes.
+- The local store persists `intentos.sqlite` (with automatic `intentos.json.bak.<timestamp>` migration and `intentos.json` mirror) under `INTENTOS_DATA_DIR`. Set `INTENTOS_STORAGE_MODE=json` only as a rollback adapter. Keep filesystem access restricted and never share a writable data directory between processes.
+- Scheduled jobs (`src/lib/scheduler.ts`) require the local IntentOS Node.js process to remain running; expired consequential approvals pause automatically rather than silently executing. External website profiles remain disabled (`externalEnabled: false`) unless explicitly enabled after a separate security review.
 - A 401 means authentication failed. Check for malformed assignments and shell overrides privately, then verify the active credential in Token Factory. A 403 from IntentOS warrants checking the exact configured host, port and Origin. Keep all allowlists intact.
 - Missing Chromium requires running the install command for the same OS account. If generation or recovery is unavailable, use the verified fallback. No workflow can automate external sites, sign-ins or CAPTCHA challenges.
 

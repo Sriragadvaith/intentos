@@ -29,7 +29,7 @@ export async function localJson(request: Request): Promise<unknown> {
     const { done, value } = await reader.read();
     if (done) break;
     bytes += value.length;
-    if (bytes > 1_500_000) {
+    if (bytes > 3_200_000) {
       await reader.cancel();
       throw new RequestError(413, "Request is too large.");
     }

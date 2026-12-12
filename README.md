@@ -4,9 +4,13 @@
 
 Advaith leads engineering, Kishan leads research and innovation, and Basheer leads documentation and presentation.
 
+See [Project Nexus](PROJECT_NEXUS.md) for My Websites, the permissioned recorder and the controlled website tests. Public execution is disabled by default. [Omega III](PROJECT_OMEGA_PHASE_III_REPORT.md) describes the optional cinematic explanations.
+
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
-IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. The student registration and inventory portals have layout controls that change field positions, accessible names, IDs, and submit labels.
+IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, a centralized agentic orchestrator with natural language planning, real-time SSE events, permissioned website profiles, smart scheduling, and a third standard-HTML generalized portal (`/demo/facilities`).
+
+See [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), [API_CONTRACTS.md](API_CONTRACTS.md), [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md), and [WORKFLOW_ENGINE.md](WORKFLOW_ENGINE.md).
 
 ## Run on Windows
 
@@ -19,7 +23,7 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm.cmd run dev
 ```
 
-Open [the IntentOS dashboard](http://127.0.0.1:3000). Put your Token Factory key in `.env.local` and restart the app for generation and AI recovery. Keep the dashboard URL consistent with `DEMO_ORIGIN`.
+Open the [IntentOS Website](http://127.0.0.1:3000) and choose **Launch IntentOS** for the [Command Center](http://127.0.0.1:3000/dashboard). The Website introduces the product with an optional WebGL Intent Core. Recorder, intelligence, workflows, datasets, execution, healing, approvals, history, analytics, demos, health, documentation, settings and presentation each have dedicated routes. Put your Token Factory key in `.env.local` and restart the app for generation and AI recovery. Keep the dashboard URL consistent with `DEMO_ORIGIN`.
 
 | Environment variable | Default or purpose |
 | --- | --- |
@@ -35,7 +39,7 @@ Run `npm.cmd run check:nebius` to make an authenticated chat completion and vali
 
 1. Open `chrome://extensions`, enable **Developer mode**, and use **Load unpacked** to select the repository’s `extension` folder.
 2. Open the student or inventory portal from the dashboard. Restore the original layout if needed. Start the recorder from the Chrome toolbar, complete the form with a synthetic record, and submit it. Pause, resume, stop, and reset are available in the recorder.
-3. Stop recording and export JSON. Import the file in the dashboard. Upload the matching 10-row sample CSV from the dashboard and select **Generate from recording**.
+3. Stop recording and export JSON. Import the file in the Recorder or Command Center. Upload the matching 10-row sample CSV in Datasets or the Command Center, then select **Generate from recording** in AI Intelligence.
 4. Inspect the generated mapping. The student sample supplies name, email and program. The demonstration supplies the academic term unless you map a column to it. Use a different email or SKU in the demonstration to keep its own receipt separate from the batch.
 5. Select **Review submissions**, inspect the normalized values, and explicitly approve the run. The dashboard shows live progress, verified receipts, duplicate skips, errors, and recovery decisions. Use **Export run log** to save the full history.
 6. To exercise recovery, change the portal layout after generating the workflow and before running it. Use rows with fresh identities so deduplication does not skip the changed form. The runner reports a selector failure, asks Nebius to choose among live controls, and validates the chosen element before using it. When a control remains uncertain after up to two attempts, the run pauses for operator input. Verify the layout or select a replacement control, then explicitly approve resuming.
