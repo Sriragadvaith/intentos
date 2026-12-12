@@ -301,3 +301,66 @@ html[data-appearance="light"] .operation-heading,html[data-appearance="light"] .
 .portal-explainer-students { background:linear-gradient(135deg,#26313c,#11151a); }
 .portal-explainer-inventory { background:linear-gradient(135deg,#2d322e,#111512); }
 .portal-explainer-facilities { background:linear-gradient(135deg,#30322a,#131510); }
+
+/* Omega III: optional explanations leave operational forms independent. */
+.omega-explanation{margin:0 0 2rem;padding:clamp(16px,3vw,32px);border:1px solid #33404a;border-radius:22px;background:radial-gradient(ellipse at top left,#183038,#090e16 65%);color:#d5e5ec;overflow:hidden}
+
+.omega-explanation-header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.omega-explanation-header p,.omega-step-inspector>p{font:10px monospace;letter-spacing:.18em;color:#78b0bc}
+.omega-explanation h2{font-size:clamp(22px,3vw,36px);color:#f0f7fa;margin:8px 0}
+.omega-mode-notice{font-size:12px;color:#a8bbc4;margin:14px 0 22px}
+.omega-explanation button,.omega-explanation select{background:#15242d;color:#d5edf3;border:1px solid #39515c;border-radius:7px;padding:9px 12px;font-size:12px;min-height:40px}
+.omega-explanation button:disabled{opacity:.4;cursor:default}
+.omega-explanation button:focus-visible,.omega-explanation a:focus-visible{outline:2px solid #70ebf2;outline-offset:3px}
+.omega-explanation button[aria-pressed=true],.omega-explanation button[aria-current=step]{border-color:#6ee9eb;background:#1e3c46;color:#fff}
+.omega-explanation-display{display:grid;grid-template-columns:minmax(0,1fr) 280px;border:1px solid #35444f;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 60px #000}
+.omega-viewport{position:relative;min-width:0;background:radial-gradient(ellipse,#20313d,#050a11 75%)}
+.omega-three-stage{height:390px;width:100%;position:relative}
+.omega-three-stage canvas{display:block;max-width:100%}
+.omega-telemetry{position:absolute;left:20px;top:20px;pointer-events:none;color:#66b6c6;font:10px/1.8 monospace;letter-spacing:.12em}
+.omega-static-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:25px;color:#74c6d1;height:100%;min-height:280px;background:repeating-linear-gradient(0deg,transparent 0 3px,#7bf8ff08 4px)}
+.omega-static-scene span{font-size:42px}
+.omega-static-scene small{font:10px monospace}
+.omega-step-inspector{padding:20px;background:#0a141e}
+.omega-step-inspector ol{list-style:none;padding:0;margin:12px 0}
+.omega-step-inspector button{width:100%;text-align:left;margin:3px 0;border-color:transparent;background:transparent;display:flex;gap:12px}
+.omega-step-inspector span{color:#68b1c2;font-family:monospace}
+.omega-current-step{padding:16px 0;font-family:monospace;color:#8ae4e7}
+.omega-playback,.omega-industry-selector{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.omega-playback label{display:flex;align-items:center;gap:8px;font-size:12px;color:#b8c9d1}
+.omega-playback select{max-width:140px}
+.omega-explanation details{margin:20px 0}
+.omega-explanation summary{cursor:pointer}
+.omega-explanation pre{max-width:100%;overflow:auto;background:#060c12;padding:20px;font-size:12px}
+.omega-explanation>p,.omega-industry-description p{line-height:1.7;font-size:13px}
+.omega-industry-description{border-left:2px solid #65c4d3;padding:0 20px;margin:24px 0}
+.omega-industry-description h3{color:#e4f3f8}
+.omega-industry-description a,.omega-journey a{color:#87d5df;text-decoration:none;font-size:12px}
+.omega-industry-description>div,.omega-journey{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px}
+.omega-journey{border-top:1px solid #283b46;padding-top:18px}
+.omega-explanation-recorder{background:radial-gradient(ellipse at top left,#311c2b,#090e16 65%)}
+
+@media(max-width:800px){.omega-explanation-display{grid-template-columns:1fr}
+.omega-three-stage{height:280px}
+.omega-step-inspector ol{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.omega-step-inspector button{font-size:11px;padding:8px 4px}
+.omega-explanation{border-radius:14px}
+.omega-playback{gap:6px}
+}
+
+@media(prefers-reduced-motion:reduce){.omega-explanation *{animation:none!important;scroll-behavior:auto!important}
+}
+
+.omega-run {border-left:3px solid currentColor;padding:8px 14px;margin-bottom:12px;color:#c0ccd5}
+.omega-run[data-state=completed]{color:#89edb2}
+.omega-run[data-state=running]{color:#65f2ff}
+.omega-run:is([data-state=prepared],[data-state=queued],[data-state=paused]){color:#ffd08e}
+.omega-run[data-state=failed]{color:#ff9ba8}
+.omega-viewport{isolation:isolate;border-radius:20px;box-shadow:inset 0 0 35px #0009;align-self:center;overflow:hidden}
+.omega-viewport::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#03111a20 0 1px,transparent 1px 4px),linear-gradient(125deg,#a7ecff12,transparent 35%);border-radius:inherit;border:1px solid #86c9ea40}
+.omega-explanation-display{padding:8px;background:linear-gradient(155deg,#33434c,#0c151b 20%,#202e36);gap:8px}
+.omega-step-inspector{border-radius:10px}
+.omega-explanation .omega-step-inspector button{justify-content:flex-start}
+.omega-explanation .omega-step-inspector button:hover{background:#193642}
+.omega-explanation .omega-step-inspector button:focus-visible{outline-offset:-2px}
+.omega-journey a:hover,.omega-industry-description a:hover{text-decoration:underline}

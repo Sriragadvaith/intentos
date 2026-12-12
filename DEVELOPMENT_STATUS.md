@@ -1,5 +1,9 @@
 # IntentOS development status
 
+## Omega Phase III · 12 December 2026
+
+Optional Three.js scenes now cover Recorder, Workflows, datasets and the seven industry portals. TypeScript and production build passed. Unit tests passed 28/28 and the final Chromium integration suite passed 18/18 in 2.9 minutes. Firefox and WebKit passed reduced-motion checks on all four routes. Standalone Oxlint reported existing warnings outside the new files. The live Nebius suite passed 7/7 in 4.0 minutes before the final presentation refinements. It verified 140 submissions, skipped 70 duplicate rows and had zero failed rows. Of 41 repairs, 11 used Nebius and 30 used deterministic semantic resolution. Reference videos were unavailable. See [Phase III report](PROJECT_OMEGA_PHASE_III_REPORT.md) for timings, evidence and remaining visual limitations.
+
 ## Omega Phase II feature explanations
 
 The `omega-phase-2` branch adds a reusable feature explorer to Command Prompt, Execution, Self-Healing and Docs. It presents an original modeled console surface with curved glass styling, scan lines, staged pathways and interactive playback. The command recognition example is labeled illustrative because inventory analysis is not a supported operation, while the existing natural language planner remains available. Execution and healing views show actual run counts from the local API when a run exists. Existing operational controls remain below the explanations. TypeScript, production build and 28 unit tests passed. The focused Playwright explorer interaction test passed. The final 16-test integration suite and seven-industry live Nebius suite passed. Live evidence confirms 140 receipts, 41 repaired controls and 70 duplicate skips. Neither referenced video was available among the attached files, so visual comparison against footage remains unverified.

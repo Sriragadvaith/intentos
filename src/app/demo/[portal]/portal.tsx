@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { elementId, portals, type Field, type PortalId, type Variant } from "@/lib/portals";
 
+import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
+
 export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initialVariant: Variant }) {
   const [variant, setVariant] = useState(initialVariant);
   const [busy, setBusy] = useState(false);
@@ -148,6 +150,7 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
         </div>
       </div>
 
+      <ImmersiveExplanation mode="demos" portal={portal} />
       <aside className={`portal-explainer portal-explainer-${portal}`} aria-label="Portal workflow explanation">
         <p>CONTROLLED DEMONSTRATION / {definition.industry.toUpperCase()}</p>
         <div><strong>{definition.fields.slice(0, 2).map((field) => field.label).join(" + ")}</strong><span>→</span><strong>Validated form submission</strong><span>→</span><strong>Persisted {definition.entity} receipt</strong></div>

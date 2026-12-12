@@ -1,4 +1,5 @@
 "use client";
+import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
 
 import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import type { CortexEvent } from "@/lib/events";
@@ -374,6 +375,7 @@ export function Dashboard({ section = "dashboard" }: { section?: string }) {
 
   return (
     <div className="space-y-8 [overflow-wrap:anywhere]">
+      {section === "workflows" && <ImmersiveExplanation mode="workflows" run={runs.find(r => r.workflowId === workflowId)} />}
       {show("intelligence", "system", "command-prompt") && (
         <section className="flex flex-col justify-between gap-6 rounded-3xl border border-black/[0.06] bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.03),0_12px_32px_rgba(0,0,0,0.04)] md:flex-row md:items-end">
           <div className="max-w-2xl space-y-2.5">

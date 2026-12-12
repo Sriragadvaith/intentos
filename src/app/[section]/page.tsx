@@ -5,6 +5,8 @@ import { IntentCore } from "../intent-core";
 import { SectionExtras } from "../section-extras";
 import { FeatureExplorer } from "@/components/omega/feature-explorer";
 
+import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
+
 const sections: Record<string, { number: string; title: string; lead: string; tone: string }> = {
   "command-prompt": { number: "00", title: "Command Prompt", lead: "Plan an inspectable local workflow from a natural language instruction.", tone: "signal" },
   dashboard: { number: "01", title: "Command Center", lead: "One place to observe, prepare, approve and verify local automation.", tone: "core" },
@@ -17,7 +19,7 @@ const sections: Record<string, { number: string; title: string; lead: string; to
   approvals: { number: "08", title: "Human Intervention", lead: "Resolve paused runs when the engine cannot safely identify a replacement.", tone: "fracture" },
   history: { number: "09", title: "Execution History", lead: "Read durable run logs, receipt counts and duplicate decisions.", tone: "rows" },
   analytics: { number: "10", title: "Measured Results", lead: "See actual local runs alongside clearly labeled historical prototype results.", tone: "rows" },
-  demos: { number: "11", title: "Demo Portals", lead: "Two controlled environments for teaching and testing browser tasks.", tone: "network" },
+  demos: { number: "11", title: "Demo Portals", lead: "Seven controlled industry environments for teaching and testing browser tasks.", tone: "network" },
   system: { number: "12", title: "System Health", lead: "Check provider configuration and the local runtime without revealing credentials.", tone: "signal" },
   docs: { number: "13", title: "Field Notes", lead: "A concise guide to demonstrations, approvals, recovery and local operation.", tone: "rows" },
   settings: { number: "14", title: "Preferences", lead: "Choose visual quality and motion for this browser.", tone: "core" },
@@ -38,6 +40,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       </div>
     </header>
     <div className="operation-content">
+      {(["recorder", "datasets", "demos"] as const).map(mode => section === mode && <ImmersiveExplanation key={mode} mode={mode} />)}
       {section === "command-prompt" && <FeatureExplorer initial="prompt" />}
       {section === "execution" && <FeatureExplorer initial="execution" live />}
       {section === "self-healing" && <FeatureExplorer initial="healing" live />}

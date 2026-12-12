@@ -235,6 +235,8 @@ test("file errors clear stale data and keep untrusted excerpts out of alerts", a
 });
 
 test("all seven industry portals, navigation links, sample downloads, and templates work across desktop and mobile", async ({ page }) => {
+  // This test visits every portal at four viewport widths and checks 14 downloads.
+  test.setTimeout(120_000);
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (msg) => {
