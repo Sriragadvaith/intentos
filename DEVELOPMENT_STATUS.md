@@ -1,22 +1,24 @@
 # IntentOS development status
 
-11 December 2026 · Advaith, technical lead · Kishan, research and innovation · Basheer, documentation and presentation
+Technical lead: Advaith · Branch: `nexus-infinity`
 
-## Verified build
+## Public showcase preparation · 13 December 2026
 
-The existing dashboard, two local portals, Chrome MV3 extension and Playwright engine passed production-build verification. TypeScript and the build passed, followed by 17 unit tests, 8 local browser tests and 2 live Nebius workflows. Two redundant recovery probes skipped after the main runs verified recovery.
+The `intentos` Vercel project uses Standard Protection, so generated and preview URLs require Vercel authentication while its production domain can remain public. IntentOS now has a Vercel showcase mode: cinematic pages, explanations, documentation, sample downloads and seven portal layouts remain interactive; submission, automation APIs, SQLite access, Chronos startup and Playwright execution are disabled. The local runner is unchanged when showcase mode is off. Source upload exclusions are listed in `.vercelignore`.
 
-- `reflection/beam` passed authentication, catalog, native JSON schema and Zod checks. A stray prefix caused the initial 401. The corrected credential was verified and saved in ignored `.env.local`.
-- The live suite verified 10 original and 10 changed-layout receipts per portal, 40 distinct automated receipts overall. Both demonstrations were separate. All 11 changed controls were repaired and validated. Replaying the last two batches skipped 20 duplicates and created no new receipts.
-- The production fallback reused both validated workflows with the provider disabled. It began with an empty store and verified 20 separate records. This fallback demonstrates local replay and approval. New generation and automatic recovery require Token Factory.
-- Dashboard, portal and recorder coverage includes narrow viewports, secret filtering, paused input, loading and error handling, approval, duplicate refusal, receipt logs and manual resume. The existing visual design and local origin restrictions remain in place.
+Fresh verification: TypeScript passed; **36/36 unit tests** passed; both local and showcase Next.js production builds passed; the dedicated public Chromium test passed **1/1 in 14.3 seconds** and checked seven read-only portals, playback, blocked APIs, desktop/mobile layout, console errors and absence of a created data directory. The full local Chromium integration suite passed **23/23 in 6.3 minutes**, including Chronos restart persistence, real local submissions and the existing extension. The anonymous production deployment still requires verification after publishing. Google Forms bulk automation remains unverified and unavailable in the public showcase.
 
-See [final results and timings](FINAL_TEST_REPORT.md), [security review](SECURITY_REPORT.md), [jury script](DEMO_GUIDE.md) and [runtime instructions](DEPLOYMENT_GUIDE.md). Current private evidence is under `.test-data/final-review-1797001189560/final`. Earlier measurement sets remain separate.
+Production release follow-up: Vercel deployed the showcase to `https://intentos-five.vercel.app/` with Standard Protection. An anonymous Chromium session loaded the home page and mobile documentation at HTTP 200, used the illustrative playback controls, switched all seven portal layouts, confirmed each public submit button was disabled, and observed HTTP 503 from the private API routes with zero browser console errors. The generated deployment URL redirected anonymous traffic to Vercel authentication while the production domain returned HTTP 200. A screenshot review found low contrast in the portal notice; the style correction is included in this release.
 
-## Changes and remaining work
+## Project Chronos (`nexus-infinity`) Final Verification
 
-The recorder now tracks trusted edits, and generation uses canonical portal metadata. Stronger credential and prompt checks, generic validation errors, safe import handling and mapping export safeguards are covered by tests. The first new error test matched the route announcer as well as the application alert. The corrected test and both browser suites passed.
+All Project Chronos persistent automation capabilities (`src/lib/chronos.ts`, `src/lib/folder-watcher.ts`, `src/lib/reports.ts`, `src/lib/scheduler.ts`, `src/instrumentation.ts`, `src/components/chronos/automations-view.tsx`, `/automations`, SQLite schema v3) passed clean release verification:
 
-**Outstanding security action** — the owner must confirm revocation of the old credential exposed in both reachable commits and review provider usage. The staged example is a placeholder. No Git history was rewritten or pushed.
+- **`npm.cmd run typecheck` (`tsc --noEmit`)**: Passed (`0` errors).
+- **`npm.cmd test`**: **36 passed, 0 failed** (`6,833 ms`, including all 5 Chronos unit suites and directory-bypass security verification).
+- **`npm.cmd run build` (`next build`)**: Passed (Next.js 16.5.1 Turbopack, zero warnings).
+- **`npm.cmd run test:integration`**: **23 passed, 0 failed** (`7.1 m`), including end-to-end Pharmacy autonomous folder watch, quarantine, `create_and_update` incremental updates, changed-layout self-healing, CSV/XLSX/PDF report downloads, and true two-process OS server restart recovery.
+- **`npm.cmd run check:nebius` & `check:models`**: Passed against `reflection/beam` (catalog `7,644 ms`, native JSON schema `1,278 ms`, Zod JSON `2,612 ms`).
+- **`npm.cmd run test:universal`**: **7 passed, 0 failed** (`6.3 m`, evidence `.test-data/chronos-univ-ev-eb21a162`): **140 verified receipts**, **41 repaired controls**, **70 duplicate skips** across all 7 industry portals.
 
-This is a single-process loopback tool for synthetic data. There is no multi-user access control, encrypted storage or persistent approval queue. Keep evidence private and prepare the fallback on the presentation computer before the event. Provider latency and model decisions can vary. The timed jury script still needs a human dress rehearsal.
+See [PROJECT_CHRONOS_REPORT.md](PROJECT_CHRONOS_REPORT.md), [UNIVERSAL_ENGINE_REPORT.md](UNIVERSAL_ENGINE_REPORT.md), [PROJECT_OMEGA_REPORT.md](PROJECT_OMEGA_REPORT.md), [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md), and [SECURITY_REPORT.md](SECURITY_REPORT.md).

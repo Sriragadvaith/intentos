@@ -1,0 +1,11 @@
+product_id,product_name,category,price,quantity,description
+ECOM-201,Studio Monitor Headphones,Audio,149.99,24,Closed-back reference headphones
+ECOM-202,Braided USB-C Hub,Accessories,44.50,80,7-port aluminum desktop hub
+ECOM-203,Mechanical Tactile Keyboard,Computing,119.00,32,Hot-swappable low-profile keyboard
+ECOM-204,Ergonomic Laptop Stand,Home,59.95,45,Anodized aluminum riser
+ECOM-205,Wireless Condenser Mic,Audio,189.00,15,Dual-capsule USB recording mic
+ECOM-206,4K Webcam Pro,Computing,169.00,28,Autofocus HDR desktop camera
+ECOM-207,MagSafe Desk Dock,Accessories,79.50,52,Dual-device aluminum charger
+ECOM-208,Acoustic Desk Mat,Home,34.00,90,Noise-dampening wool felt pad
+ECOM-209,Thunderbolt NVMe Enclosure,Computing,94.00,37,40Gbps aluminum SSD enclosure
+ECOM-210,In-Ear Studio Monitors,Audio,129.00,40,Balanced armature reference earbuds

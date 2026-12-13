@@ -12,7 +12,7 @@ test("explicit approval saves 10 verified student receipts and a replay skips ev
     headers: { origin: "http://localhost:3185" }, data: { operation: "demo-workflow", portal: "students" },
   });
   expect(blockedOrigin.status()).toBe(403);
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByLabel("Upload CSV").setInputFiles({ name: "students.csv", mimeType: "text/csv", buffer: Buffer.from(mappedCsv) });
   await expect(page.getByText("students.csv · 10 rows", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Load demo template" }).click();
@@ -75,7 +75,7 @@ test("inventory automation verifies ten persisted stock receipts and skips dupli
   expect(receipts).toHaveLength(10);
   expect(new Set(receipts.map(({ id }: { id: string }) => id)).size).toBe(10);
   await evidence("inventory-execution.json", { workflowSource: workflow.source, elapsedMs, replayElapsedMs, run, duplicate, receipts });
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("summary").filter({ hasText: "Inventory management" }).filter({ hasText: "10 skipped" })).toBeVisible();
   await screenshot(page, "inventory-completed.png");
 });
@@ -104,7 +104,7 @@ test("a changed selector fails and safely pauses with Nebius unconfigured", asyn
   expect(paused.logs.some(({ message }) => message.includes("Selector #students-name did not match"))).toBe(true);
   expect((await storeSnapshot()).receipts.some(({ values }: { values: { email?: string } }) => values.email === "selector-paused@example.test")).toBe(false);
   const dashboard = await page.context().newPage();
-  await dashboard.goto("/");
+  await dashboard.goto("/dashboard");
   await expect(dashboard.getByText("Selector #students-name did not match", { exact: false }).first()).toBeVisible();
   await screenshot(dashboard, "dashboard-paused.png");
 

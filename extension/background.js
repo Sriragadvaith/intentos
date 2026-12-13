@@ -1,6 +1,15 @@
 const storageKey = "intentos-recording";
 const popupUrl = chrome.runtime.getURL("popup.html");
 const actionsLimit = 250;
+const googleResponder = /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]{10,160}\/viewform\/?$/;
+function scopedUrl(url) {
+  const parsed = new URL(url);
+  if (parsed.origin === "https://docs.google.com" && googleResponder.test(parsed.pathname)
+    && [...parsed.searchParams.keys()].every(key => key === "usp") && !parsed.hash) {
+    return parsed.origin + parsed.pathname;
+  }
+  return url;
+}
 let queue = Promise.resolve();
 
 const initial = () => ({ status: "idle", tabId: null, origin: "", actions: [] });
@@ -9,7 +18,7 @@ function demoLocation(value) {
   if (!value) return null;
   const { origin, protocol, hostname, pathname } = new URL(value);
   if (protocol !== "http:" || !["127.0.0.1", "localhost"].includes(hostname)
-    || !["/demo/students", "/demo/inventory"].includes(pathname)) return null;
+    || !["/demo/students", "/demo/inventory", "/demo/facilities", "/demo/ecommerce", "/demo/pharmacy", "/demo/logistics", "/demo/hr"].includes(pathname)) return null;
   return { origin, path: pathname };
 }
 
@@ -35,10 +44,21 @@ function add(state, action) {
   return { ...state, actions: [...state.actions, action] };
 }
 
+async function inject(tabId,url,scope){
+ if(!scope.includes(scopedUrl(url)))throw Error("Outside scope");
+ const u=new URL(url);
+ if(u.origin!=="http://127.0.0.1:3197" && (u.protocol!=="https:"||!await chrome.permissions.contains({origins:[u.origin+"/*"]})))throw Error("Permission required");
+ await chrome.scripting.executeScript({target:{tabId},files:["nexus.js"]});
+}
 function onNavigation(details) {
   if (details.frameId !== 0) return;
-  useState((state) => {
+  useState(async (state) => {
     if (state.status !== "recording" || state.tabId !== details.tabId) return state;
+    if(state.scope){
+      if(state.actions.at(-1)?.action==="submit")return {...state,status:"stopped"};
+      try{await inject(state.tabId,details.url,state.scope)}catch{return {...state,status:"paused"}}
+      return add(state,{action:"navigate",path:new URL(details.url).pathname});
+    }
     const location = demoLocation(details.url);
     if (location?.origin !== state.origin) return state;
     return add(state, { action: "navigate", path: location.path });
@@ -51,9 +71,21 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   useState((state) => state.tabId === tabId ? { ...state, tabId: null, status: "stopped" } : state).catch(console.error);
 });
 
-function updateFromPopup(state, message) {
+async function updateFromPopup(state, message) {
   switch (message.command) {
-    case "status": return state;
+    case "website":{
+     const {scope,tabId,url}=message;
+     if(["recording","paused"].includes(state.status)||!scope.length||scope.length>12)throw Error("Invalid scope");
+     const {origin,pathname}=new URL(url);
+     for(const value of scope){
+       const u=new URL(value);
+       const google=origin==="https://docs.google.com" && googleResponder.test(u.pathname);
+       if(value!==origin+u.pathname||!google&&!/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(u.pathname)||!google&&/login|signin|logout|cookie|password|token|oauth|session|secret|captcha|[a-z0-9_-]{32}/i.test(u.pathname))throw Error("Unsupported page");
+     }
+     await inject(tabId,url,scope);
+     return add({...initial(),origin,scope,tabId,status:"recording"},{action:"navigate",path:pathname});
+   }
+   case "status": return state;
     case "reset": return initial();
     case "stop": return { ...state, status: state.status === "idle" ? "idle" : "stopped" };
     case "pause": return state.status === "recording" ? { ...state, status: "paused" } : state;
@@ -64,6 +96,13 @@ function updateFromPopup(state, message) {
       return add({ ...initial(), origin: location.origin, tabId: message.tabId, status: "recording" }, { action: "navigate", path: location.path });
     }
     case "resume": {
+      if(state.scope){
+        if(state.status!=="paused"||message.tabId!==state.tabId)throw Error("Return to the original website tab.");
+        await inject(state.tabId,message.url,state.scope);
+        const path=new URL(message.url).pathname;
+        const resumed={...state,status:"recording"};
+        return state.actions.findLast(a=>a.action==="navigate")?.path===path?resumed:add(resumed,{action:"navigate",path});
+      }
       const location = demoLocation(message.url);
       if (state.status !== "paused" || !location || location.origin !== state.origin || message.tabId !== state.tabId) {
         throw new Error("Return to the original demo tab to resume.");
@@ -77,8 +116,19 @@ function updateFromPopup(state, message) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  const operation = useState((state) => {
+  const operation = useState(async (state) => {
     if (message.kind === "control" && sender.url === popupUrl) return updateFromPopup(state, message);
+    if(state.scope){
+     if(message.kind!=="nexus"||state.status!=="recording"||sender.frameId!==0||sender.tab?.id!==state.tabId||!state.scope.includes(scopedUrl(sender.url)))return state;
+     if(state.origin.startsWith("https:")&&!await chrome.permissions.contains({origins:[state.origin+"/*"]}))return {...state,status:"stopped"};
+     const a=message.action;
+     if(a.action==="submit"){
+       if(!state.scope.includes(state.origin+a.path))return {...state,status:"paused"};
+       return {...add(state,a),status:"stopped"};
+     }
+     if(a.action!=="field"||state.actions.some(x=>x.target?.label===a.target.label))return state;
+     return add(state,a);
+    }
     if (message.kind !== "record" || state.status !== "recording" || sender.frameId !== 0 || sender.tab?.id !== state.tabId) return state;
     const location = demoLocation(sender.url);
     if (location?.origin !== state.origin) return state;
@@ -92,6 +142,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     const next = lastNavigation?.path === location.path ? state : add(state, { action: "navigate", path: location.path });
     return next.status === "recording" ? add(next, message.action) : next;
   });
-  operation.then((state) => respond({ state }), (error) => respond({ error: error.message }));
+  operation.then((state) => respond(sender.url===popupUrl ? {state} : {}), (error) => respond({ error: error.message }));
   return true;
 });

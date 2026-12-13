@@ -19,15 +19,25 @@ function fakeForm(options: {
 }): Locator {
   return {
     locator(selector: string) {
-      if (selector === "input[id], select[id], button[id]") {
+      if (selector === "input, select, textarea, button" || selector === "input[id], select[id], button[id]") {
         return {
           evaluateAll: async () =>
-            options.candidates.map((c) => ({
+            options.candidates.map((c, index) => ({
               id: c.id,
-              name: c.name,
               tag: c.tag,
               type: c.type,
-              available: true,
+              role: c.type === "submit" ? "button" : "textbox",
+              accessibleName: c.name,
+              visibleLabel: c.name,
+              placeholder: "",
+              nameAttr: c.field,
+              formId: "",
+              parentStructure: "form",
+              nearbyText: c.name,
+              stableAttributes: {},
+              relativeOrder: index,
+              visible: true,
+              enabled: true,
               descriptor: `${c.id} ${c.name}`,
             })),
         };

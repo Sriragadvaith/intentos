@@ -1,5 +1,9 @@
 export function downloadJson(name: string, object: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(object, null, 2)], { type: "application/json" }));
+  downloadText(name, JSON.stringify(object, null, 2), "application/json");
+}
+
+export function downloadText(name: string, content: string, type = "text/plain") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

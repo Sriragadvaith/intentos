@@ -1,5 +1,5 @@
-import { Dashboard } from "./dashboard";
+import { OmegaLandingExperience } from "@/components/omega/landing-experience";
 
-export default function Home() {
-  return <Dashboard />;
+export default function Website() {
+  return <OmegaLandingExperience />;
 }

@@ -12,6 +12,7 @@ export interface Recovery {
   target: string;
   attempt: number;
   result: "rejected" | "repaired" | "manual";
+  strategy?: string;
   replacement?: string;
   detail: string;
   model?: string;
@@ -40,12 +41,17 @@ export interface RunView {
   workflowId: string;
   title: string;
   portal: PortalId;
-  status: "prepared" | "running" | "paused" | "completed" | "failed" | "cancelled" | "interrupted";
+  status: "prepared" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled" | "interrupted";
   createdAt: string;
   total: number;
   verified: number;
   skipped: number;
   failed: number;
+  updated?: number;
+  durationMs?: number;
+  automationId?: string;
+  sourceDataset?: string;
+  operationPolicy?: "create_only" | "create_and_update";
   logs: LogEntry[];
   recoveries: Recovery[];
   intervention?: Intervention;

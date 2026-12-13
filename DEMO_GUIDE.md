@@ -28,7 +28,7 @@ $first
 npm.cmd run start -- --port 3191
 ```
 
-Open [dashboard A](http://127.0.0.1:3191/) and [student form A](http://127.0.0.1:3191/demo/students) in **separate tabs**. Keep the dashboard tab open to retain the CSV and selection. Confirm **Current layout original**. Click **Check Nebius connection** and wait for the validated completion. The configured-model badge alone does not verify authentication.
+Open [dashboard A](http://127.0.0.1:3191/dashboard) and [student form A](http://127.0.0.1:3191/demo/students) in **separate tabs**. Keep the dashboard tab open to retain the CSV and selection. Confirm **Current layout original**. Click **Check Nebius connection** and wait for the validated completion. The configured-model badge alone does not verify authentication.
 
 In Chrome open `chrome://extensions`, enable developer mode, choose **Load unpacked**, select the repository’s `extension` folder and pin the recorder. Reload the portal tab. Keep `first.csv` and `public/samples/students.csv` ready in the file picker. Start the fallback in another PowerShell window before presenting.
 
@@ -42,7 +42,7 @@ In Chrome open `chrome://extensions`, enable developer mode, choose **Load unpac
 | 2:00–2:40 | Click **Review submissions**, inspect the ten rows, check the approval box and click **Approve and run**. Wait for completion and point out a verified receipt ID in the execution log. |
 | 2:40–3:35 | On form A choose **Change portal layout**. Show the new labels and **Confirm enrollment**. On dashboard A replace the CSV with `public/samples/students.csv`. Keep the same workflow. Review the ten fresh addresses and explicitly approve again. Reusing `first.csv` here would skip the changed form. |
 | 3:35–4:20 | Kishan expands the latest run. Show the original selector failure and **Recovery decisions**. Explain the candidate, model confidence, portal validation and two-attempt cap. Verify ten receipts, then **Export run log**. |
-| 4:20–5:00 | Run the unchanged second CSV again with a new review and approval. Show ten skipped and zero newly verified if confirmed. Basheer shows the saved inventory recovery screenshot and the [measured results](FINAL_TEST_REPORT.md), clearly identifying them as rehearsal evidence. |
+| 4:20–5:00 | Run the unchanged second CSV again with a new review and approval. Show ten skipped and zero newly verified if confirmed. Basheer shows the saved inventory recovery screenshot, direct `.xlsx` upload & **Auto-map columns**, the third standard-HTML `/demo/facilities` portal, and the [measured results](FINAL_TEST_REPORT.md). |
 
 If uncertain recovery pauses, inspect the form, restore the original layout and check **I approve resuming these submissions** before **Approve and resume**. Label this as operator intervention. If a provider request stalls or fails, switch to window B. Only report a run as successful after checking its final counts and log.
 
@@ -63,7 +63,7 @@ npm.cmd run start -- --port 3190
 
 The whitespace environment override disables provider calls in this shell. Close window B after use. The preparation command checks generated workflows and their ten changed-layout receipts per portal against the sample rows. It copies just the two workflows into a fresh directory. It refuses to overwrite an existing rehearsal.
 
-1. Open [dashboard B](http://127.0.0.1:3190/). Tell the jury this is live local execution of previously generated workflows. Leave both portals on their original layouts.
+1. Open [dashboard B](http://127.0.0.1:3190/dashboard). Tell the jury this is live local execution of previously generated workflows. Leave both portals on their original layouts.
 2. Select the student **Nebius** entry under **Saved workflow**, upload `public/samples/students.csv`, review and approve. Show the new verified log, then repeat with the inventory entry and `public/samples/inventory.csv`. Both samples contain ten rows. Replay one unchanged batch to demonstrate duplicate prevention.
 3. Show `students-changed-form.png`, `students-recovery-dashboard.png` and `inventory-recovery-dashboard.png` from `$evidence` alongside their `*-changed.json` logs. These are prior live decisions. Generation and automatic repair require Nebius.
 4. If verified evidence is missing, **Load demo template** can still demonstrate approvals and receipts. Identify it explicitly as a built-in template.
