@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { allowRead, errorResponse } from "@/lib/http";
 import { exportAutomationReport } from "@/lib/reports";
+import { publicShowcase, showcaseUnavailable } from "@/lib/public-showcase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ const querySchema = z.object({
 });
 
 export async function GET(request: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     allowRead(request);
     const url = new URL(request.url);

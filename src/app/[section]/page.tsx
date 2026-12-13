@@ -6,6 +6,7 @@ import { IntentCore } from "../intent-core";
 import { SectionExtras } from "../section-extras";
 import { FeatureExplorer } from "@/components/omega/feature-explorer";
 import { ChronosAutomationsView } from "@/components/chronos/automations-view";
+import { publicShowcase } from "@/lib/public-showcase";
 
 import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
 
@@ -36,6 +37,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   const { section } = await params;
   const details = sections[section];
   if (!details) notFound();
+  const showcase = publicShowcase();
   return <div className={`operation operation-${section}`}>
     <header className="operation-heading">
       <div><p className="eyebrow">INTENTOS / {details.number}</p><h1>{details.title}</h1><p>{details.lead}</p></div>
@@ -44,15 +46,22 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
       </div>
     </header>
     <div className="operation-content">
+      {showcase && <section className="panel" aria-label="Public showcase notice">
+        <h2>Public showcase</h2>
+        <p className="!text-[#515154]">Explore the cinematic explanations, documentation and seven industry forms. Browser automation, submissions, saved data and AI calls run only in the trusted local IntentOS application.</p>
+        <p className="!text-[#515154]"><Link href="/demos">Explore demo portals</Link> · <Link href="/docs">Read field notes</Link></p>
+      </section>}
       {(["recorder", "datasets", "demos"] as const).map(mode => section === mode && <ImmersiveExplanation key={mode} mode={mode} />)}
+      {showcase && section === "workflows" && <ImmersiveExplanation mode="workflows" />}
       {section === "command-prompt" && <FeatureExplorer initial="prompt" />}
-      {section === "execution" && <FeatureExplorer initial="execution" live />}
-      {section === "automations" && <ChronosAutomationsView />}
-      {section === "self-healing" && <FeatureExplorer initial="healing" live />}
+      {section === "execution" && <FeatureExplorer initial="execution" live={!showcase} />}
+      {section === "automations" && !showcase && <ChronosAutomationsView />}
+      {section === "self-healing" && <FeatureExplorer initial="healing" live={!showcase} />}
       {section === "docs" && <FeatureExplorer initial="docs" />}
-      {["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system","command-prompt"].includes(section) && <Dashboard section={section} />}
-      {(section==="websites"||section==="command-prompt") && <Websites prompt={section==="command-prompt"} />}
-      <SectionExtras section={section} />
+      {!showcase && ["dashboard","recorder","intelligence","workflows","datasets","execution","self-healing","approvals","history","analytics","system","command-prompt"].includes(section) && <Dashboard section={section} />}
+      {!showcase && (section==="websites"||section==="command-prompt") && <Websites prompt={section==="command-prompt"} />}
+      {(!showcase || ["demos", "docs", "settings"].includes(section)) && <SectionExtras section={section} />}
+      {showcase && section === "dashboard" && <SectionExtras section="demos" />}
     </div>
     <footer className="operation-footer"><Link href="/">← Website</Link><Link href="/dashboard">Command Center ↗</Link></footer>
   </div>;

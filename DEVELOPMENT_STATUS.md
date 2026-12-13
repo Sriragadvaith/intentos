@@ -2,6 +2,12 @@
 
 Technical lead: Advaith · Branch: `nexus-infinity`
 
+## Public showcase preparation · 13 December 2026
+
+The `intentos` Vercel project uses Standard Protection, so generated and preview URLs require Vercel authentication while its production domain can remain public. IntentOS now has a Vercel showcase mode: cinematic pages, explanations, documentation, sample downloads and seven portal layouts remain interactive; submission, automation APIs, SQLite access, Chronos startup and Playwright execution are disabled. The local runner is unchanged when showcase mode is off. Source upload exclusions are listed in `.vercelignore`.
+
+Fresh verification: TypeScript passed; **36/36 unit tests** passed; both local and showcase Next.js production builds passed; the dedicated public Chromium test passed **1/1 in 14.3 seconds** and checked seven read-only portals, playback, blocked APIs, desktop/mobile layout, console errors and absence of a created data directory. The full local Chromium integration suite passed **23/23 in 6.3 minutes**, including Chronos restart persistence, real local submissions and the existing extension. The anonymous production deployment still requires verification after publishing. Google Forms bulk automation remains unverified and unavailable in the public showcase.
+
 ## Project Chronos (`nexus-infinity`) Final Verification
 
 All Project Chronos persistent automation capabilities (`src/lib/chronos.ts`, `src/lib/folder-watcher.ts`, `src/lib/reports.ts`, `src/lib/scheduler.ts`, `src/instrumentation.ts`, `src/components/chronos/automations-view.tsx`, `/automations`, SQLite schema v3) passed clean release verification:

@@ -1,0 +1,11 @@
+.env*
+.data/
+.test-data/
+.next/
+.next-showcase/
+.vercel/
+node_modules/
+playwright-report/
+test-results/
+.playwright-cli/
+*.tsbuildinfo

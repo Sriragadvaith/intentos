@@ -1,4 +1,7 @@
+import { publicShowcase } from "./lib/public-showcase";
+
 export async function register() {
+  if (publicShowcase()) return;
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { ensureSchedulerLoop, tickDueSchedules } = await import("./lib/scheduler");
     ensureSchedulerLoop();

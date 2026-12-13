@@ -5,7 +5,7 @@ import { elementId, portals, type Field, type PortalId, type Variant } from "@/l
 
 import { ImmersiveExplanation } from "@/components/omega/immersive-explanation";
 
-export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initialVariant: Variant }) {
+export function DemoPortal({ portal, initialVariant, showcase = false }: { portal: PortalId; initialVariant: Variant; showcase?: boolean }) {
   const [variant, setVariant] = useState(initialVariant);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -17,6 +17,11 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
   useEffect(() => setReady(true), []);
 
   async function changeLayout() {
+    if (showcase) {
+      setVariant(changed ? "original" : "changed");
+      setReceipt(undefined);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -41,6 +46,10 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (showcase) {
+      setError("Public preview only. Submissions require the trusted local IntentOS runtime.");
+      return;
+    }
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
     for (const field of definition.fields) {
@@ -137,6 +146,7 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
         <p className="portal-kicker">INTENTOS / {definition.industry.toUpperCase()} ENVIRONMENT</p>
         <h1>{definition.title}</h1>
         <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data only.</p>
+        {showcase && <p role="status" className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium text-amber-950">Public preview: change the layout and inspect the form. Submission and storage are disabled.</p>}
         {definition.disclaimer && (
           <p className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium text-amber-950">
             {definition.disclaimer}
@@ -217,7 +227,7 @@ export function DemoPortal({ portal, initialVariant }: { portal: PortalId; initi
             id={elementId(portal, "submit", variant)}
             type="submit"
             {...(definition.generalized ? {} : { "data-intentos-submit": true })}
-            disabled={busy}
+            disabled={busy || showcase}
           >
             {changed ? definition.changedButton : definition.originalButton}
           </button>

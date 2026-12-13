@@ -8,6 +8,8 @@ The `nexus-infinity` branch contains the Monolith frontend, Cortex Universal eng
 
 Start with the [local deployment guide](DEPLOYMENT_GUIDE.md), [five-minute demo and offline fallback](DEMO_GUIDE.md), [test report](FINAL_TEST_REPORT.md) and [security review](SECURITY_REPORT.md). The owner still needs to confirm revocation of the historical credential.
 
+The [public Vercel showcase](PUBLIC_DEPLOYMENT.md) presents cinematic explanations and read-only industry forms. Automation, approvals, storage and provider calls remain in the trusted local application.
+
 IntentOS records how a person completes a local web form, turns that demonstration into a reusable workflow with Nebius Token Factory, and replays approved data with Playwright. **Project Cortex (`cortex-backend`)** adds direct `.xlsx`/`.json`/`.csv` dataset ingestion, hybrid automatic column mapping, SQLite (`node:sqlite`) persistence with workflow versioning and recovery memory, and a centralized orchestrator. **Project Chronos (`nexus-infinity`)** adds persistent future automation (`Enable Future Automation`), the dedicated `/automations` dashboard, timezone-aware recurring scheduling (`Asia/Kolkata`), sandboxed watch-folder dataset detection with quarantine, incremental `create_and_update` receipt sync, boot-time restart recovery, and downloadable CSV/XLSX/PDF execution reports.
 
 See [PROJECT_CHRONOS_REPORT.md](PROJECT_CHRONOS_REPORT.md), [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md), [BACKEND_UPGRADE_REPORT.md](BACKEND_UPGRADE_REPORT.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), [API_CONTRACTS.md](API_CONTRACTS.md), [SECURITY_BOUNDARIES.md](SECURITY_BOUNDARIES.md), and [WORKFLOW_ENGINE.md](WORKFLOW_ENGINE.md).

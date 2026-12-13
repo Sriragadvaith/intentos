@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NavLinks } from "./nav";
 import { Preferences } from "./preferences";
+import { publicShowcase } from "@/lib/public-showcase";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
     <html lang="en">
       <body className="min-h-screen">
         <Preferences />
+        {publicShowcase() && <div role="status" className="border-b border-[#d4ff00]/20 bg-[#14191c] px-4 py-2 text-center text-xs font-medium text-[#d4ff00]">Public showcase · browser automation and submissions are available in the trusted local application only.</div>}
         <header className="site-header">
           <nav
             className="site-nav"

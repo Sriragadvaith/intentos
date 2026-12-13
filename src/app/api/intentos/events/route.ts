@@ -1,10 +1,12 @@
 import { listEventsSince, subscribeEvents } from "@/lib/events";
+import { publicShowcase, showcaseUnavailable } from "@/lib/public-showcase";
 import { allowRead, errorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     allowRead(request);
     const url = new URL(request.url);

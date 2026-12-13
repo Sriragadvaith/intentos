@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { publicShowcase, showcaseUnavailable } from "@/lib/public-showcase";
 import { z } from "zod";
 import { allowRead, localJson, errorResponse } from "@/lib/http";
 import {
@@ -58,6 +59,7 @@ function json(value: unknown) {
   return Response.json(value, { headers: { "Cache-Control": "no-store" } });
 }
 export function GET(req: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     allowRead(req);
     return json({
@@ -72,6 +74,7 @@ export function GET(req: Request) {
   }
 }
 export async function POST(req: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     const raw = await localJson(req);
     if (

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { publicShowcase, showcaseUnavailable } from "@/lib/public-showcase";
 import { z } from "zod";
 import {
   controlAutomation,
@@ -199,6 +200,7 @@ function listSavedDatasets() {
 }
 
 export async function GET(request: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     allowRead(request);
     const { recordings, workflows, runs } = await readData();
@@ -228,6 +230,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     const input = command.parse(await localJson(request));
     switch (input.operation) {

@@ -13,6 +13,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test:integration": "playwright test",
+    "test:public": "playwright test --config=playwright.public.config.ts",
     "demo:prepare": "tsx scripts/prepare-demo.ts",
     "check:nebius": "node --env-file-if-exists=.env.local --import tsx scripts/check-nebius.ts",
     "check:models": "node --env-file-if-exists=.env.local --import tsx scripts/check-models.ts",

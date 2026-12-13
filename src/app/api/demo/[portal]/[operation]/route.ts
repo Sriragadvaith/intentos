@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicShowcase, showcaseUnavailable } from "@/lib/public-showcase";
 import { approvalHeader, consumeSubmissionPermit } from "@/lib/approval";
 import { errorResponse, localJson, RequestError } from "@/lib/http";
 import { portalId, portals } from "@/lib/portals";
@@ -8,6 +9,7 @@ import { updateData } from "@/lib/store";
 export const runtime = "nodejs";
 
 export async function POST(request: Request, { params }: { params: Promise<{ portal: string; operation: string }> }) {
+  if (publicShowcase()) return showcaseUnavailable();
   try {
     const { portal, operation } = await params;
     const id = portalId.parse(portal);

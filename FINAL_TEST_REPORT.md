@@ -1,5 +1,18 @@
 # IntentOS final test report
 
+## Public showcase and local regression · 13 December 2026
+
+| Gate | Fresh result |
+| --- | --- |
+| TypeScript | Passed |
+| Unit tests | 36 passed, 0 failed |
+| Local Next.js build | Passed |
+| Showcase Next.js build | Passed |
+| Showcase browser test | 1 passed in 14.3 seconds: seven read-only portals, playback, blocked APIs, desktop/mobile, no console errors, no created data directory |
+| Local Chromium integration | 23 passed, 0 failed, 6.3 minutes |
+
+The public test uses a separate production build with `INTENTOS_PUBLIC_SHOWCASE=true`. Every tested `/api/*` route returned HTTP 503, no public portal submit button was enabled, and its layout control changed only client state. The normal build and full integration suite verified that local Chronos, recording, approvals, receipts, recovery and data processing remain operational. Local screenshots are ignored under `.test-data/public-showcase-*.png`. Anonymous production-domain verification is a separate deployment step.
+
 ## Project Chronos release gates (`nexus-infinity`) — 12 December 2026
 
 | Check | Fresh result |
