@@ -12,7 +12,7 @@ The public Vercel site presents IntentOS as a **read-only showcase**. It is sepa
 
 ## Runtime and verification
 
-Showcase mode activates with `INTENTOS_PUBLIC_SHOWCASE=true` and automatically on Vercel. The production deploy also supplies the explicit flag at build time and runtime. The local application remains fully operational when the flag and Vercel indicators are absent.
+Showcase mode activates with `INTENTOS_PUBLIC_SHOWCASE=true` and automatically on Vercel. The production deploy also supplies the explicit flag at build time and runtime. Vercel builds use `.next` for its Next.js adapter; local showcase builds use `.next-showcase` to avoid the active development server. For a CLI production deploy, include `--build-env INTENTOS_VERCEL_BUILD=true` so the adapter receives its expected manifest. The local application remains fully operational when the flag and Vercel indicators are absent.
 
 On Windows, verify the public build and its isolated browser test:
 

@@ -10,7 +10,9 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
-  distDir: publicShowcase() ? ".next-showcase" : ".next",
+  distDir: (process.env.VERCEL === "1" || process.env.INTENTOS_VERCEL_BUILD === "true")
+    ? ".next"
+    : publicShowcase() ? ".next-showcase" : ".next",
   turbopack: { root: resolve(".") },
   outputFileTracingRoot: resolve("."),
   serverExternalPackages: ["playwright", "playwright-core"],
