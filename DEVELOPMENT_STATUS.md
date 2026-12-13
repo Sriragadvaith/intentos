@@ -8,6 +8,8 @@ The `intentos` Vercel project uses Standard Protection, so generated and preview
 
 Fresh verification: TypeScript passed; **36/36 unit tests** passed; both local and showcase Next.js production builds passed; the dedicated public Chromium test passed **1/1 in 14.3 seconds** and checked seven read-only portals, playback, blocked APIs, desktop/mobile layout, console errors and absence of a created data directory. The full local Chromium integration suite passed **23/23 in 6.3 minutes**, including Chronos restart persistence, real local submissions and the existing extension. The anonymous production deployment still requires verification after publishing. Google Forms bulk automation remains unverified and unavailable in the public showcase.
 
+Production release follow-up: Vercel deployed the showcase to `https://intentos-five.vercel.app/` with Standard Protection. An anonymous Chromium session loaded the home page and mobile documentation at HTTP 200, used the illustrative playback controls, switched all seven portal layouts, confirmed each public submit button was disabled, and observed HTTP 503 from the private API routes with zero browser console errors. The generated deployment URL redirected anonymous traffic to Vercel authentication while the production domain returned HTTP 200. A screenshot review found low contrast in the portal notice; the style correction is included in this release.
+
 ## Project Chronos (`nexus-infinity`) Final Verification
 
 All Project Chronos persistent automation capabilities (`src/lib/chronos.ts`, `src/lib/folder-watcher.ts`, `src/lib/reports.ts`, `src/lib/scheduler.ts`, `src/instrumentation.ts`, `src/components/chronos/automations-view.tsx`, `/automations`, SQLite schema v3) passed clean release verification:

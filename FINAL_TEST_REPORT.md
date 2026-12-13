@@ -13,6 +13,8 @@
 
 The public test uses a separate production build with `INTENTOS_PUBLIC_SHOWCASE=true`. Every tested `/api/*` route returned HTTP 503, no public portal submit button was enabled, and its layout control changed only client state. The normal build and full integration suite verified that local Chronos, recording, approvals, receipts, recovery and data processing remain operational. Local screenshots are ignored under `.test-data/public-showcase-*.png`. Anonymous production-domain verification is a separate deployment step.
 
+The first anonymous production check on `https://intentos-five.vercel.app/` returned HTTP 200 for the home page and mobile docs, rendered all seven read-only portals, exercised the explanation playback, returned HTTP 503 for tested private APIs, and logged zero browser console errors. The generated deployment URL redirected to Vercel authentication, consistent with Standard Protection. Screenshot review exposed low contrast in one portal notice; the style correction is included in this release. Evidence is private under `.test-data/production-showcase/`.
+
 ## Project Chronos release gates (`nexus-infinity`) — 12 December 2026
 
 | Check | Fresh result |

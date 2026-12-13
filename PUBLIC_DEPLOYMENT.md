@@ -25,4 +25,6 @@ Remove-Item Env:INTENTOS_PUBLIC_SHOWCASE
 
 `test:public` checks desktop and mobile pages, playback, seven layout controls, disabled submissions, blocked APIs, browser console errors and absence of a created SQLite data directory. Screenshots are saved only under ignored `.test-data/`.
 
+The production release was checked with a fresh anonymous Chromium context. The production domain returned HTTP 200 without Vercel or GitHub sign-in; its generated deployment URL redirected to Vercel authentication under Standard Protection. All seven public portal layout controls worked, every submit button was disabled, tested API routes returned HTTP 503, and mobile documentation rendered without horizontal overflow or browser console errors. Private screenshots are kept under `.test-data/production-showcase/`.
+
 The full Playwright, SQLite, Nebius and Chronos engine remains local. Google Forms batch automation is still unverified and unavailable in the public showcase. A secure cloud backend requires a separate architecture and security review. Do not expose the loopback API with a public tunnel.

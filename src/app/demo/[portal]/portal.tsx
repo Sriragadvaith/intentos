@@ -146,7 +146,7 @@ export function DemoPortal({ portal, initialVariant, showcase = false }: { porta
         <p className="portal-kicker">INTENTOS / {definition.industry.toUpperCase()} ENVIRONMENT</p>
         <h1>{definition.title}</h1>
         <p className="text-[15px] text-[#515154]">{definition.description} Use synthetic data only.</p>
-        {showcase && <p role="status" className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium text-amber-950">Public preview: change the layout and inspect the form. Submission and storage are disabled.</p>}
+        {showcase && <p role="status" className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium !text-[#513c00]">Public preview: change the layout and inspect the form. Submission and storage are disabled.</p>}
         {definition.disclaimer && (
           <p className="rounded-xl border border-amber-300/40 bg-amber-50/90 px-3.5 py-2 text-xs font-medium text-amber-950">
             {definition.disclaimer}
